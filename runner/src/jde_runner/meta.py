@@ -67,7 +67,7 @@ class Meta:
         return {"project": project, "header": header[0] if header else None, "count": len(objects),
                 "objects": objects}
 
-    def where_used(self, name: str, kind: str = "object", uses: bool = False, max_items: int = 500) -> dict:
+    def where_used(self, name: str, kind: str = "object", uses: bool = False, max_items: int = 100) -> dict:
         def capped(items: list) -> dict:
             return {"count": len(items), "truncated": len(items) > max_items, "items": items[:max_items]}
 

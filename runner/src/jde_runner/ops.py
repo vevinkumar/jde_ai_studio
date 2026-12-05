@@ -45,7 +45,7 @@ def run_op(backend: Backend, profile: Profile, op: str, args: dict):
         if op == "where_used":
             kind = args.get("kind", "object")
             name = args["name"] if kind == "function" else args["name"].upper()
-            return meta.where_used(name, kind, bool(args.get("uses")), int(args.get("max_items") or 500))
+            return meta.where_used(name, kind, bool(args.get("uses")), int(args.get("max_items") or 100))
     except (QueryError, KernelError, ValueError) as e:
         raise OpError(str(e)) from None
     except KeyError as e:

@@ -26,8 +26,8 @@ Studio (cloud)                                   Customer network
   session, so a kernel fault never takes the server down. A call waits up to `wait_seconds`, then returns a job
   id to poll with `jde_job_status`.
 * **Policy is local.** `policy.json` is owned by the customer's CNC administrator. The Studio cannot widen it.
-* **Release scope.** The runner checks the client's Tools release at start and refuses anything other than the
-  release in the profile (9.2.26.x).
+* **Release scope.** Only Tools 9.2.26.x is supported. The client binaries carry no release number, so the
+  installer declares the release (from Help > About) in the profile, and the runner refuses any other value.
 
 ## Misuse controls (planned for the Studio connection)
 

@@ -35,7 +35,7 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--policy", required=True)
     ap.add_argument("--where", action="append", default=[])
     ap.add_argument("--cols")
-    ap.add_argument("--max", type=int, default=0)
+    ap.add_argument("--max", type=int, default=0, help="query: rows; where: listed objects (default 100)")
     ap.add_argument("--datasource")
     ap.add_argument("--versions", action="store_true")
     ap.add_argument("--codes")
@@ -62,7 +62,8 @@ def _op_args(a) -> tuple[str, dict]:
                                 "codes": a.codes.split("|") if a.codes else []}),
         "object": lambda: ("object", {"names": n, "versions": a.versions}),
         "project": lambda: ("project", {"project": n[0]}),
-        "where": lambda: ("where_used", {"name": n[0], "kind": a.kind, "uses": a.uses}),
+        "where": lambda: ("where_used", {"name": n[0], "kind": a.kind, "uses": a.uses,
+                                         "max_items": a.max or 100}),
     }[a.command]()
 
 

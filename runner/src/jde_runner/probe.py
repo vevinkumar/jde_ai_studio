@@ -30,8 +30,9 @@ def static_checks(profile: Profile) -> list[dict]:
         raw = file_version(kernel)
         version = tools_release_from(raw)
         if version is None:
-            out.append(_check("tools release", True, f"not verified: kernel file version {raw or 'unreadable'} "
-                                                     f"is not a Tools release number"))
+            out.append(_check("tools release", True, f"{profile.tools_release} as declared in the profile; the "
+                                                     f"client binaries carry no release number (confirm it in the "
+                                                     f"fat client's Help > About)"))
         else:
             out.append(_check("tools release", release_matches(version, profile.tools_release),
                               f"kernel {version}, supported {profile.tools_release}.x"))

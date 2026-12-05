@@ -9,7 +9,7 @@ Describes the E1 client on this machine. Written by whoever installs the runner.
 | Key | Required | Meaning |
 |---|---|---|
 | `name` | yes | Short name of the instance, shown in the audit log |
-| `tools_release` | yes | Supported Tools release prefix; must be `9.2.26` |
+| `tools_release` | yes | The client's Tools release as shown in Help > About; must be `9.2.26` or `9.2.26.x`. The client binaries carry no release number, so the runner takes this value as declared |
 | `client.system_bin` | for `jdb` | The client's `system\bin64` folder (contains `jdekrnl.dll`) |
 | `backend` | yes | `jdb` (the signed-in fat client) or `fake` (offline fixture, for tests and demos) |
 | `fake_fixture` | for `fake` | JSON file with tables and rows |
