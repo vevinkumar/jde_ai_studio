@@ -12,7 +12,7 @@ import sys
 from typing import Iterator, Sequence
 
 from .base import EVDT, INTEGER_TYPES, ColRef, Column, Condition, KernelError
-from .winver import file_version
+from .winver import file_version, tools_release_from
 
 JDEDB_PASSED = 1
 JDEDB_CMP = {"<=": 0, ">=": 1, "=": 2, "<": 3, ">": 4, "!=": 5}      # db_defines.h
@@ -69,7 +69,7 @@ class JdbBackend:
         os.add_dll_directory(system_bin)
         os.environ["PATH"] = system_bin + os.pathsep + os.environ.get("PATH", "")
         os.chdir(system_bin)
-        self.release = file_version(kernel)
+        self.release = tools_release_from(file_version(kernel))
         self._libs = [C.WinDLL(os.path.join(system_bin, n)) for n in ("jdekrnl.dll", "jdel.dll")
                       if os.path.exists(os.path.join(system_bin, n))]
         vp, i = C.c_void_p, C.c_int

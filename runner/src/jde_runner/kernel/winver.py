@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes as C
+import re
 import sys
 
 
@@ -31,3 +32,11 @@ def file_version(path: str) -> str | None:
     info = VS_FIXEDFILEINFO.from_address(ptr.value)
     ms, ls = info.dwFileVersionMS, info.dwFileVersionLS
     return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
+
+
+def tools_release_from(version: str | None) -> str | None:
+    """The version if it reads as a Tools release (9.x.y...), else None. Some client binaries carry a generic
+    file version (e.g. 1.0.0.1) that says nothing about the release."""
+    if version and re.fullmatch(r"9\.\d+\.\d+(\.\d+)*", version):
+        return version
+    return None

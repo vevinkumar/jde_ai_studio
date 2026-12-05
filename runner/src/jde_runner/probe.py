@@ -20,16 +20,18 @@ def release_matches(found: str | None, wanted: str) -> bool:
 def static_checks(profile: Profile) -> list[dict]:
     if profile.backend == "fake":
         return [_check("backend", True, f"fake fixture {profile.fake_fixture}")]
-    from .kernel.winver import file_version
+    from .kernel.winver import file_version, tools_release_from
     out = [_check("windows", sys.platform == "win32", sys.platform),
            _check("python 64-bit", struct.calcsize("P") * 8 == 64, sys.version.split()[0])]
     kernel = os.path.join(profile.system_bin or "", "jdekrnl.dll")
     present = os.path.exists(kernel)
     out.append(_check("client kernel", present, kernel))
     if present:
-        version = file_version(kernel)
+        raw = file_version(kernel)
+        version = tools_release_from(raw)
         if version is None:
-            out.append(_check("tools release", True, "file version not readable; checked after attaching"))
+            out.append(_check("tools release", True, f"not verified: kernel file version {raw or 'unreadable'} "
+                                                     f"is not a Tools release number"))
         else:
             out.append(_check("tools release", release_matches(version, profile.tools_release),
                               f"kernel {version}, supported {profile.tools_release}.x"))
