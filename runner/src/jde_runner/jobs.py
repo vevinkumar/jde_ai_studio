@@ -144,8 +144,13 @@ class JobManager:
                     pass
 
 
+# Start-up lines the E1 runtime prints in every process; they say nothing about a failure.
+_NOISE = ("In FileHandler.", "In LogUtils.")
+
+
 def _tail(path: Path, limit: int = 2000) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")[-limit:].strip()
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return ""
+    return "\n".join(l for l in lines if l.strip() and not l.startswith(_NOISE))[-limit:].strip()

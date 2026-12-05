@@ -110,6 +110,17 @@ class Store:
             self._db.commit()
             return cur.rowcount == 1
 
+    def reset_interrupted(self) -> int:
+        """At start-up: turns that were running when the Studio stopped can never finish."""
+        with self._lock:
+            cur = self._db.execute("UPDATE conversations SET status = 'error', error = 'interrupted: the Studio "
+                                   "restarted; send the message again', updated_at = ? "
+                                   "WHERE status IN ('running', 'waiting')", (_now(),))
+            self._db.execute("UPDATE approvals SET status = 'denied', decided_at = ? WHERE status = 'pending'",
+                             (_now(),))
+            self._db.commit()
+            return cur.rowcount
+
     def add_message(self, cid: str, message: dict) -> None:
         self._exec("INSERT INTO messages (conversation_id, data, created_at) VALUES (?, ?, ?)",
                    (cid, json.dumps(message, ensure_ascii=False), _now()))

@@ -22,12 +22,14 @@ class App:
     def __init__(self, settings: Settings, store: Store, hub: RunnerHub, agent: Agent, token: str):
         self.settings, self.store, self.hub, self.agent, self.token = settings, store, hub, agent, token
 
-    def link_url(self, host_header: str | None) -> str:
+    def link_url(self, host_header: str | None, forwarded_proto: str | None = None) -> str:
+        """The address runners connect to. Behind an https proxy or tunnel (X-Forwarded-Proto: https) it is wss."""
         if self.settings.public_url:
             u = urlsplit(self.settings.public_url)
             scheme = "wss" if u.scheme == "https" else "ws"
             return f"{scheme}://{u.netloc}{u.path.rstrip('/')}/link"
-        return f"ws://{host_header or f'{self.settings.host}:{self.settings.port}'}/link"
+        scheme = "wss" if (forwarded_proto or "").split(",")[0].strip().lower() == "https" else "ws"
+        return f"{scheme}://{host_header or f'{self.settings.host}:{self.settings.port}'}/link"
 
     def state(self) -> dict:
         online = self.hub.online()
@@ -137,7 +139,8 @@ def make_handler(app: App):
             secret = wire.new_secret()
             rid = app.store.add_runner(name.strip(), str(body.get("version", "")), secret)
             return self._json(201, {"runner_id": rid, "secret": secret,
-                                    "link_url": app.link_url(self.headers.get("Host"))})
+                                    "link_url": app.link_url(self.headers.get("Host"),
+                                                             self.headers.get("X-Forwarded-Proto"))})
 
         def _link(self):
             key = self.headers.get("Sec-WebSocket-Key")
@@ -168,6 +171,7 @@ def load_token(settings: Settings) -> str:
 def build(settings: Settings, model=None) -> tuple[ThreadingHTTPServer, App]:
     from .models import make_model
     store = Store(settings.data_dir / "studio.db")
+    store.reset_interrupted()
     hub = RunnerHub(store)
     agent = Agent(store, hub, model or make_model(settings.model), settings.approval)
     app = App(settings, store, hub, agent, load_token(settings))

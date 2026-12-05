@@ -9,3 +9,4 @@ runner/work/
 *.local.json
 logs/
 studio/data/
+studio/data-local/

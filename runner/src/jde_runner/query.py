@@ -119,7 +119,8 @@ class Reader:
                 raise QueryError(f"{spec.strip()} is not a column of {name}")
             col = self.layout(tbl, datasource).get(alias)
             if col is None:
-                raise QueryError(f"{tbl} has no column {alias}")
+                aliases = ", ".join(list(self.layout(tbl, datasource))[:80])
+                raise QueryError(f"{tbl} has no column {alias}. Its column aliases are: {aliases}")
             label = f"{tbl}{'#%d' % inst if inst else ''}.{alias}" if is_view else alias
             return ColRef(tbl, inst, alias, col.type), label
 
