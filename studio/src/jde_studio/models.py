@@ -20,6 +20,14 @@ class ModelError(Exception):
     pass
 
 
+THINK = re.compile(r"<think>.*?(</think>|$)", re.S | re.I)
+
+
+def visible(text: str) -> str:
+    """Drop a reasoning model's <think> ... </think> block from the answer."""
+    return THINK.sub("", text or "").strip()
+
+
 def _post(url: str, headers: dict, body: dict, timeout: float) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", **headers})
@@ -61,7 +69,7 @@ class AnthropicModel:
                 "tools": [{"name": t["name"], "description": t.get("description", ""),
                            "input_schema": t.get("inputSchema", {"type": "object"})} for t in tools]}
         r = _post(self.url, {"x-api-key": self.key, "anthropic-version": "2023-06-01"}, body, self.s.timeout_seconds)
-        text = "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text")
+        text = visible("".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text"))
         calls = [{"id": b["id"], "name": b["name"], "args": b.get("input") or {}}
                  for b in r.get("content", []) if b.get("type") == "tool_use"]
         return {"text": text, "tool_calls": calls}
@@ -104,7 +112,7 @@ class OpenAIModel:
             except json.JSONDecodeError:
                 args = {}
             calls.append({"id": c["id"], "name": c["function"]["name"], "args": args})
-        return {"text": msg.get("content") or "", "tool_calls": calls}
+        return {"text": visible(msg.get("content") or ""), "tool_calls": calls}
 
 
 class MockModel:

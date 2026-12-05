@@ -33,7 +33,12 @@
   #thread { flex:1; overflow:auto; padding:20px 28px; }
   .msg { max-width:900px; margin:0 auto 14px; }
   .msg.user .bubble { background:#e8effd; border-radius:10px; padding:10px 12px; display:inline-block; white-space:pre-wrap; }
-  .msg.assistant .bubble { white-space:pre-wrap; }
+  .msg.assistant .bubble { white-space:normal; }
+  .msg.assistant .bubble p { margin:0 0 8px; } .msg.assistant .bubble h4 { margin:10px 0 6px; font-size:14px; }
+  .msg.assistant .bubble ul, .msg.assistant .bubble ol { margin:0 0 8px; padding-left:22px; }
+  .msg.assistant .bubble pre { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px; overflow:auto; }
+  .msg.assistant .bubble code { background:#eef1f5; border-radius:4px; padding:0 3px; }
+  .msg.assistant .bubble pre code { background:none; padding:0; }
   .tool { border:1px solid var(--line); background:var(--panel); border-radius:8px; margin:6px 0; }
   .tool summary { padding:6px 10px; cursor:pointer; color:var(--muted); }
   .tool .body { padding:0 10px 10px; } .tool.err summary { color:var(--bad); }
@@ -128,6 +133,53 @@
 
   async function open(id) { current = id; lastSeq = -1; $("thread").replaceChildren(); await poll(); refreshState(); }
 
+  // Markdown subset for assistant answers, built as DOM nodes (never innerHTML): paragraphs, headings, lists,
+  // tables, code blocks, **bold** and `code`.
+  function inline(text) {
+    const frag = document.createDocumentFragment();
+    for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+      if (!part) continue;
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) frag.append(el("strong", {}, part.slice(2, -2)));
+      else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) frag.append(el("code", {}, part.slice(1, -1)));
+      else frag.append(part);
+    }
+    return frag;
+  }
+  function markdown(text) {
+    const out = document.createDocumentFragment(), lines = (text || "").split("\n");
+    let i = 0, para = [];
+    const flush = () => { if (para.length) { out.append(el("p", {}, inline(para.join(" ")))); para = []; } };
+    const cells = l => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line.trim())) {
+        flush(); const code = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i].trim())) code.push(lines[i++]);
+        i++; out.append(el("pre", {}, el("code", {}, code.join("\n")))); continue;
+      }
+      if (/^\s*\|.*\|\s*$/.test(line)) {
+        flush(); const rows = [];
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+        const body = rows.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r.replace(/\|/g, "|").trim().replace(/^\|/, "")));
+        const t = el("table", { class: "grid" });
+        body.forEach((r, k) => t.append(el("tr", {}, ...cells(r).map(c => el(k ? "td" : "th", {}, inline(c))))));
+        out.append(t); continue;
+      }
+      const h = line.match(/^#{1,6}\s+(.*)$/);
+      if (h) { flush(); out.append(el("h4", {}, inline(h[1]))); i++; continue; }
+      if (/^\s*([-*]|\d+[.)])\s+/.test(line)) {
+        flush(); const ordered = /^\s*\d+[.)]/.test(line), list = el(ordered ? "ol" : "ul");
+        while (i < lines.length && /^\s*([-*]|\d+[.)])\s+/.test(lines[i]))
+          list.append(el("li", {}, inline(lines[i++].replace(/^\s*([-*]|\d+[.)])\s+/, ""))));
+        out.append(list); continue;
+      }
+      if (!line.trim()) { flush(); i++; continue; }
+      para.push(line.trim()); i++;
+    }
+    flush();
+    return out;
+  }
+
   function grid(text) {
     try { const d = JSON.parse(text);
       if (d && Array.isArray(d.columns) && Array.isArray(d.rows)) {
@@ -145,7 +197,7 @@
       if (m.role === "user") thread.append(el("div", { class: "msg user" }, el("div", { class: "bubble" }, m.text)));
       if (m.role === "assistant") {
         const box = el("div", { class: "msg assistant" });
-        if (m.text) box.append(el("div", { class: "bubble" }, m.text));
+        if (m.text) box.append(el("div", { class: "bubble" }, markdown(m.text)));
         for (const c of m.tool_calls || []) {
           const r = results[c.id];
           const body = el("div", { class: "body" }, el("pre", {}, JSON.stringify(c.args, null, 1)));
