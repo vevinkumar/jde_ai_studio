@@ -98,3 +98,28 @@ class QueryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TolerantFilterTests(unittest.TestCase):
+    def setUp(self):
+        self.r = reader()
+
+    def test_sql_style(self):
+        res = self.r.run("F0006", ["CO = '00001' AND STYL = 'IS'"], ["DL01"])
+        self.assertEqual(res["rows"], [["Warehouse North"]])
+        res = self.r.run("F0006", ["STYL IN ('BS', 'IS')", "CO = 00002"], ["DL01"])
+        self.assertEqual(res["rows"], [["Warehouse South"]])
+        res = self.r.run("F0006", ["AN8 BETWEEN 1002 AND 1003"], ["AN8"])
+        self.assertEqual([r[0] for r in res["rows"]], ["1002", "1003"])
+        res = self.r.run("F0006", ["STYL = 'BS' OR CO = '00002'"], ["DL01"])
+        self.assertEqual(len(res["rows"]), 3)
+
+    def test_padding_still_kept(self):
+        res = self.r.run("F0006", ["MCU=          20"], ["DL01"])
+        self.assertEqual(res["rows"], [["Warehouse North"]])
+        res = self.r.run("F0006", ["MCU = '          20'"], ["DL01"])
+        self.assertEqual(res["rows"], [["Warehouse North"]])
+
+    def test_unknown_column_lists_aliases(self):
+        with self.assertRaisesRegex(QueryError, "aliases are: MCU, DL01"):
+            self.r.run("F0006", [], ["BU"])

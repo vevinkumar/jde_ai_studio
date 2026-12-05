@@ -50,3 +50,14 @@ class MetaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FindTests(unittest.TestCase):
+    def test_find_tables(self):
+        m = Meta(reader())
+        res = m.find_objects("business unit master")
+        self.assertEqual([i["object"] for i in res["items"]], ["F0006", "F550006"])
+        self.assertEqual(m.find_objects("company", "TBLE")["items"][0]["object"], "F0010")
+        self.assertEqual(m.find_objects("business unit", "APPL")["items"][0]["object"], "P0006")
+        with self.assertRaises(ValueError):
+            m.find_objects("x", "MENU")

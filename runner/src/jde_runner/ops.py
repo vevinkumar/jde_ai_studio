@@ -42,12 +42,18 @@ def run_op(backend: Backend, profile: Profile, op: str, args: dict):
             return [meta.object(n.upper(), bool(args.get("versions"))) for n in _list(args, "names")]
         if op == "project":
             return meta.project(args["project"].upper())
+        if op == "find_objects":
+            return meta.find_objects(str(args["text"]), str(args.get("type") or "TBLE"),
+                                     int(args.get("max_items") or 30))
         if op == "where_used":
             kind = args.get("kind", "object")
             name = args["name"] if kind == "function" else args["name"].upper()
             return meta.where_used(name, kind, bool(args.get("uses")), int(args.get("max_items") or 100))
     except (QueryError, KernelError, ValueError) as e:
-        raise OpError(str(e)) from None
+        message = str(e)
+        if message.startswith("cannot open table") and "data source" not in message:
+            message += ". Check the table name: jde_find_objects searches tables by description"
+        raise OpError(message) from None
     except KeyError as e:
         raise OpError(f"missing argument {e.args[0]}") from None
     raise OpError(f"unknown operation {op!r}")

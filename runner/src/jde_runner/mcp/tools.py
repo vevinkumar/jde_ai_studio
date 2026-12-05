@@ -48,6 +48,16 @@ TOOLS = [
                      "properties": {"system_code": {"type": "string"}, "record_type": {"type": "string"},
                                     "codes": {"type": "array", "items": {"type": "string"}, "maxItems": 100},
                                     "wait_seconds": WAIT}}},
+    {"name": "jde_find_objects", "op": "find_objects",
+     "description": "Find objects by words in their name or description, e.g. text 'business unit master' with "
+                    "type TBLE finds the business unit table. Use it whenever you are not sure of a table, view, "
+                    "application or report name.",
+     "inputSchema": {"type": "object", "required": ["text"],
+                     "properties": {"text": {"type": "string", "description": "Words to look for"},
+                                    "type": {"type": "string", "enum": ["TBLE", "BSVW", "APPL", "UBE", "BSFN", "DSTR"],
+                                             "description": "Object type (default TBLE, tables)"},
+                                    "max_items": {"type": "integer", "minimum": 1},
+                                    "wait_seconds": WAIT}}},
     {"name": "jde_object", "op": "object",
      "description": "Object librarian entries (F9860), status per path code (F9861) and optionally versions.",
      "inputSchema": {"type": "object", "required": ["names"],

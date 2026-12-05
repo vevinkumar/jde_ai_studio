@@ -1,7 +1,9 @@
 """Metadata lookups: data dictionary, user defined codes, object librarian, OMW projects, cross reference."""
 from __future__ import annotations
 
-from .kernel import EVDT
+import re
+
+from .kernel import EVDT, ColRef, Condition
 from .query import Reader
 
 DD_LABELS = {
@@ -20,9 +22,33 @@ PROJECT_OBJECT_COLS = ["OMWOBJID", "OMWOT", "PATHCD", "OMWUSER", "OMWMKEY", "OMW
 XREF_NOT_OBJECTS = {"NAME", "CONST", "VAR", "DTAN"}
 
 
+OBJECT_TYPES = ("TBLE", "BSVW", "APPL", "UBE", "BSFN", "DSTR")
+CUSTOM = ("55", "56", "57", "58", "59")
+
+
 class Meta:
     def __init__(self, reader: Reader):
         self.r = reader
+
+    def find_objects(self, text: str, kind: str = "TBLE", max_items: int = 30) -> dict:
+        """Objects of one type whose name or description contains every word of text (case-insensitive)."""
+        if kind not in OBJECT_TYPES:
+            raise ValueError(f"type must be one of {', '.join(OBJECT_TYPES)}")
+        words = [w.casefold() for w in re.findall(r"[A-Za-z0-9]+", text)]
+        if not words:
+            raise ValueError("text needs at least one word")
+        layout = self.r.layout("F9860", None)
+        refs = [ColRef("F9860", 0, a, layout[a].type) for a in ("OBNM", "MD", "SY")]
+        only = Condition(ColRef("F9860", 0, "FUNO", layout["FUNO"].type), "=", kind)
+        hits = []
+        for name, desc, sy in self.r.backend.select("F9860", False, [[only]], refs, None):
+            hay = f"{name} {desc}".casefold()
+            if all(w in hay for w in words):
+                hits.append({"object": name, "description": desc, "system_code": sy})
+        custom = lambda h: h["object"][1:3] in CUSTOM or h["system_code"] in CUSTOM
+        hits.sort(key=lambda h: (custom(h), len(h["description"]), h["object"]))
+        return {"search": text, "type": kind, "count": len(hits), "truncated": len(hits) > max_items,
+                "items": hits[:max_items]}
 
     def dd_item(self, item: str) -> dict:
         found = self.r.rows("F9210", [("DTAI", "=", item)], max_rows=1)

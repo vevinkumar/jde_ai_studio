@@ -25,7 +25,26 @@ Your tools run on the developer's own E1 fat client, signed in to their environm
   are right-justified to 12 characters).
 - If a tool answers with a job_id, call jde_job_status with it.
 - Say which tables and filters your answer comes from. Keep answers short; use a small table when it helps.
-- The current tools only read. If the developer asks for a change, explain what would be needed instead."""
+- If a table cannot be opened, its name is most likely wrong: find the right one with jde_find_objects. Do not
+  tell the developer that access is blocked unless the error says so.
+- The current tools only read. If the developer asks for a change, explain what would be needed instead.
+
+Common standard tables (key aliases):
+- F0010 Company Constants: CO company, NAME, CRCD currency
+- F0006 Business Unit Master: MCU business unit (12 characters, right-justified), DL01 description, CO company,
+  STYL business unit type (UDC 00/MC), RP01-RP30 category codes
+- F0101 Address Book Master: AN8 address number, ALPH name, AT1 search type
+- F0116 Address by Date: AN8, ADD1, CTY1 city, ADDS state, ADDZ postal code
+- F0901 Account Master: AID account id, CO, MCU, OBJ object, SUB subsidiary, DL01
+- F0911 Account Ledger: KCO, DCT, DOC, DGJ GL date, AID, AA amount, LT ledger type
+- F03B11 Customer Ledger and F0411 Supplier Ledger: KCO, DCT, DOC, AN8, AG gross amount, AAP open amount
+- F4101 Item Master: ITM, LITM 2nd item number, DSC1 description, STKT stocking type
+- F41021 Item Location: ITM, MCU branch/plant, LOCN location, PQOH quantity on hand
+- F4201 / F4211 Sales Order Header / Detail: KCOO, DCTO, DOCO, LNID line, AN8, LITM, UORG quantity, NXTR / LTTR status
+- F4301 / F4311 Purchase Order Header / Detail: KCOO, DCTO, DOCO, LNID, AN8, LITM
+- F0004 / F0005 User Defined Codes: SY system code, RT record type, KY code (right-justified), DL01
+- F9860 Object Librarian: OBNM object name, MD description, FUNO object type
+Site-specific tables are named F55-F59; find them with jde_find_objects."""
 
 
 def _text(result: dict) -> str:

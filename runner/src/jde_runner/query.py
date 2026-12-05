@@ -22,6 +22,73 @@ SINGLE = re.compile(r"(<=|>=|!=|=|<|>)(.*)", re.S)
 MAX_ITEMS = 500
 
 
+CONNECTOR = re.compile(r"\s+(AND|OR)\s+", re.I)
+
+
+def _unquote(value: str) -> str:
+    v = value.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+        return v[1:-1]
+    return value
+
+
+def _list_values(raw: str) -> list[str]:
+    """a|b|c, or SQL style ('a', 'b')."""
+    r = raw.strip()
+    if r.startswith("(") and r.endswith(")"):
+        return [_unquote(v) for v in r[1:-1].split(",")]
+    return [_unquote(v) for v in raw.split("|")]
+
+
+def normalize_where(where: list[str]) -> list[str]:
+    """Accept SQL-like filters too: one string may join conditions with AND / OR (outside quotes)."""
+    out: list[str] = []
+    for w in where:
+        if w.strip().upper() == "OR":
+            out.append(w)
+            continue
+        parts = _split_outside_quotes(w)
+        for part in parts:
+            if part.upper() in ("AND", "OR"):
+                if part.upper() == "OR":
+                    out.append("OR")
+                continue
+            out.append(part)
+    return out
+
+
+def _split_outside_quotes(text: str) -> list[str]:
+    pieces, buf, quote, i = [], [], None, 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+        m = CONNECTOR.match(text, i)
+        if m and m.group(1).upper() == "AND" and re.search(r"\bBETWEEN\s+\S+\s*$", "".join(buf), re.I):
+            m = None                    # "X BETWEEN lo AND hi" keeps its AND
+        if m:
+            pieces.append("".join(buf))
+            pieces.append(m.group(1).upper())
+            buf = []
+            i = m.end()
+            continue
+        buf.append(ch)
+        i += 1
+    pieces.append("".join(buf))
+    if len(pieces) == 1:
+        return [text]
+    return [p.strip() if p.upper() not in ("AND", "OR") else p for p in pieces]
+
+
 class QueryError(Exception):
     """The request cannot be run as given."""
 
@@ -124,7 +191,7 @@ class Reader:
             label = f"{tbl}{'#%d' % inst if inst else ''}.{alias}" if is_view else alias
             return ColRef(tbl, inst, alias, col.type), label
 
-        groups = _split_groups(where or [])
+        groups = _split_groups(normalize_where(where or []))
         filters = [[self._parse(w, resolve) for w in g] for g in groups]
         if not is_view:
             self.layout(name, datasource)
@@ -204,8 +271,10 @@ class Reader:
             if op == "LIKE":
                 if ref.type not in ("String", "Text"):
                     raise QueryError(f"LIKE needs a text column ({label} is {ref.type})")
-                return Filter(ref, label, op, (raw,))
-            parts = raw.split("|")
+                return Filter(ref, label, op, (_unquote(raw),))
+            parts = _list_values(raw)
+            if "BETWEEN" in op and len(parts) == 1 and re.search(r"\s+AND\s+", raw, re.I):
+                parts = [_unquote(v) for v in re.split(r"\s+AND\s+", raw.strip(), flags=re.I)]
             if "BETWEEN" in op and len(parts) != 2:
                 raise QueryError(f"{op} needs two values lo|hi: {text!r}")
             return Filter(ref, label, op, tuple(_canonical(ref, label, p) for p in parts))
@@ -213,7 +282,10 @@ class Reader:
         if not single:
             raise QueryError(f"bad filter {text!r}: use ALIAS<op>value, or ALIAS IN/NOT IN/BETWEEN/LIKE ...")
         ref, label = resolve(text[:m.end()])
-        return Filter(ref, label, single.group(1), (_canonical(ref, label, single.group(2)),))
+        value = single.group(2)
+        if text[:m.end()] != text[:m.end()].rstrip() and value.startswith(" "):
+            value = value[1:]          # "ALIAS = value": the space after the operator is layout, not data
+        return Filter(ref, label, single.group(1), (_canonical(ref, label, _unquote(value)),))
 
 
 def _name(table: str) -> str:
