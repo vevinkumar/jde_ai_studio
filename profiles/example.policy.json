@@ -1,0 +1,8 @@
+{
+  "mode": "read",
+  "allowed_datasources": ["*"],
+  "write_environments": [],
+  "project_patterns": [],
+  "custom_system_codes": ["55", "56", "57", "58", "59"],
+  "refused_actions": ["checkin", "promote", "delete", "status_change", "transfer", "load_project_from_par"]
+}

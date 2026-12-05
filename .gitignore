@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+build/
+dist/
+# runtime output and local configuration (per machine, never committed)
+runner/work/
+*.local.json
+logs/

@@ -1,0 +1,198 @@
+{
+  "release": "9.2.26.0",
+  "environment": "DEMO920",
+  "datasources": ["Business Data - TEST"],
+  "glossary": {"MCU": "A business unit is an accounting entity used for reporting."},
+  "tables": {
+    "F0010": {
+      "columns": [
+        {"alias": "CO", "type": "String", "length": 5},
+        {"alias": "NAME", "type": "String", "length": 30},
+        {"alias": "CRCD", "type": "String", "length": 3}
+      ],
+      "rows": [
+        {"CO": "00001", "NAME": "Demo Company", "CRCD": "USD"},
+        {"CO": "00002", "NAME": "Demo Services", "CRCD": "USD"},
+        {"CO": "00100", "NAME": "Demo Europe", "CRCD": "EUR"}
+      ]
+    },
+    "F0006": {
+      "columns": [
+        {"alias": "MCU", "type": "String", "length": 12},
+        {"alias": "DL01", "type": "String", "length": 30},
+        {"alias": "CO", "type": "String", "length": 5},
+        {"alias": "STYL", "type": "String", "length": 2},
+        {"alias": "AN8", "type": "Math Numeric", "length": 8},
+        {"alias": "PECC", "type": "Character", "length": 1},
+        {"alias": "UPMJ", "type": "Date", "length": 6}
+      ],
+      "rows": [
+        {"MCU": "          10", "DL01": "Head Office", "CO": "00001", "STYL": "BS", "AN8": 1001, "PECC": "N", "UPMJ": "2026-01-15"},
+        {"MCU": "          20", "DL01": "Warehouse North", "CO": "00001", "STYL": "IS", "AN8": 1002, "PECC": " ", "UPMJ": "2026-03-02"},
+        {"MCU": "          30", "DL01": "Warehouse South", "CO": "00002", "STYL": "IS", "AN8": 1003, "PECC": " ", "UPMJ": "2026-06-30"},
+        {"MCU": "         100", "DL01": "Europe Office", "CO": "00100", "STYL": "BS", "AN8": 2001, "PECC": "N", "UPMJ": "2026-09-01"}
+      ]
+    },
+    "F00165": {
+      "columns": [
+        {"alias": "GDOBNM", "type": "String", "length": 10},
+        {"alias": "GDTXKY", "type": "Text", "length": 254}
+      ],
+      "rows": [
+        {"GDOBNM": "GT0006", "GDTXKY": "10|note one"},
+        {"GDOBNM": "GT0006", "GDTXKY": "20|second note"},
+        {"GDOBNM": "GT0010", "GDTXKY": "00001|company note"}
+      ]
+    },
+    "F9210": {
+      "columns": [
+        {"alias": "DTAI", "type": "String", "length": 10},
+        {"alias": "OWTP", "type": "Math Numeric", "length": 5},
+        {"alias": "DTAS", "type": "Math Numeric", "length": 7},
+        {"alias": "CLAS", "type": "String", "length": 10},
+        {"alias": "OWER", "type": "String", "length": 10},
+        {"alias": "OER1", "type": "String", "length": 40},
+        {"alias": "OER2", "type": "String", "length": 40}
+      ],
+      "rows": [
+        {"DTAI": "MCU", "OWTP": 2, "DTAS": 12, "CLAS": "COSTCT"},
+        {"DTAI": "STYL", "OWTP": 2, "DTAS": 2, "CLAS": "UDC", "OWER": "UDC", "OER1": "00", "OER2": "MC"}
+      ]
+    },
+    "F9202": {
+      "columns": [
+        {"alias": "DTAI", "type": "String", "length": 10},
+        {"alias": "LNGP", "type": "String", "length": 2},
+        {"alias": "DSCA", "type": "String", "length": 40},
+        {"alias": "DSCR", "type": "String", "length": 40}
+      ],
+      "rows": [
+        {"DTAI": "MCU", "LNGP": "", "DSCA": "Business Unit", "DSCR": "Business Unit"},
+        {"DTAI": "STYL", "LNGP": "", "DSCA": "Business Unit Type", "DSCR": "BU Type"}
+      ]
+    },
+    "F0004": {
+      "columns": [
+        {"alias": "SY", "type": "String", "length": 4},
+        {"alias": "RT", "type": "String", "length": 2},
+        {"alias": "DL01", "type": "String", "length": 30},
+        {"alias": "CDL", "type": "Math Numeric", "length": 2}
+      ],
+      "rows": [{"SY": "00", "RT": "MC", "DL01": "Business Unit Type", "CDL": 2}]
+    },
+    "F0005": {
+      "columns": [
+        {"alias": "SY", "type": "String", "length": 4},
+        {"alias": "RT", "type": "String", "length": 2},
+        {"alias": "KY", "type": "String", "length": 10},
+        {"alias": "DL01", "type": "String", "length": 30},
+        {"alias": "DL02", "type": "String", "length": 30},
+        {"alias": "SPHD", "type": "String", "length": 10},
+        {"alias": "HRDC", "type": "Character", "length": 1}
+      ],
+      "rows": [
+        {"SY": "00", "RT": "MC", "KY": "        BS", "DL01": "Balance Sheet", "HRDC": "Y"},
+        {"SY": "00", "RT": "MC", "KY": "        IS", "DL01": "Income Statement", "HRDC": "Y"}
+      ]
+    },
+    "F9860": {
+      "columns": [
+        {"alias": "OBNM", "type": "String", "length": 10},
+        {"alias": "MD", "type": "String", "length": 60},
+        {"alias": "FUNO", "type": "String", "length": 4},
+        {"alias": "SY", "type": "String", "length": 4}
+      ],
+      "rows": [
+        {"OBNM": "R0006P", "MD": "Business Unit Report", "FUNO": "UBE", "SY": "09"},
+        {"OBNM": "P0006", "MD": "Business Unit Master", "FUNO": "APPL", "SY": "09"}
+      ]
+    },
+    "F9861": {
+      "columns": [
+        {"alias": "OBNM", "type": "String", "length": 10},
+        {"alias": "PATHCD", "type": "String", "length": 10},
+        {"alias": "MKEY", "type": "String", "length": 15},
+        {"alias": "USER", "type": "String", "length": 10},
+        {"alias": "UPMJ", "type": "Date", "length": 6}
+      ],
+      "rows": [
+        {"OBNM": "R0006P", "PATHCD": "DV920", "MKEY": "DEPLOY", "USER": "JDE", "UPMJ": "2026-02-01"},
+        {"OBNM": "R0006P", "PATHCD": "PD920", "MKEY": "DEPLOY", "USER": "JDE", "UPMJ": "2026-02-01"}
+      ]
+    },
+    "F983051": {
+      "columns": [
+        {"alias": "PID", "type": "String", "length": 10},
+        {"alias": "VERS", "type": "String", "length": 10},
+        {"alias": "JD", "type": "String", "length": 50},
+        {"alias": "USER", "type": "String", "length": 10}
+      ],
+      "rows": [{"PID": "R0006P", "VERS": "XJDE0001", "JD": "Business Units by Company", "USER": "JDE"}]
+    },
+    "F98220": {
+      "columns": [
+        {"alias": "OMWPRJID", "type": "String", "length": 10},
+        {"alias": "OMWDESC", "type": "String", "length": 30},
+        {"alias": "OMWPS", "type": "String", "length": 2}
+      ],
+      "rows": [{"OMWPRJID": "PRJ100_01", "OMWDESC": "Demo change", "OMWPS": "21"}]
+    },
+    "F98222": {
+      "columns": [
+        {"alias": "OMWPRJID", "type": "String", "length": 10},
+        {"alias": "OMWOBJID", "type": "String", "length": 50},
+        {"alias": "OMWOT", "type": "String", "length": 4},
+        {"alias": "PATHCD", "type": "String", "length": 10},
+        {"alias": "OMWUSER", "type": "String", "length": 10}
+      ],
+      "rows": [{"OMWPRJID": "PRJ100_01", "OMWOBJID": "R0006P", "OMWOT": "UBE", "PATHCD": "DV920", "OMWUSER": "DEMO"}]
+    },
+    "F980011": {
+      "columns": [
+        {"alias": "OBNM", "type": "String", "length": 10},
+        {"alias": "FUNO", "type": "String", "length": 4},
+        {"alias": "OBJP", "type": "String", "length": 10},
+        {"alias": "ATRP", "type": "String", "length": 10},
+        {"alias": "FDNM", "type": "String", "length": 10},
+        {"alias": "ATRS", "type": "String", "length": 10}
+      ],
+      "rows": [
+        {"OBNM": "R0006P", "FUNO": "UBE", "OBJP": "F0006", "ATRP": "TBLE"},
+        {"OBNM": "P0006", "FUNO": "APPL", "OBJP": "F0006", "ATRP": "TBLE"},
+        {"OBNM": "R0006P", "FUNO": "UBE", "OBJP": "S1", "FDNM": "F0010", "ATRS": "TBLIO"}
+      ]
+    },
+    "F980021": {
+      "columns": [
+        {"alias": "OBNM", "type": "String", "length": 10},
+        {"alias": "DTAN", "type": "String", "length": 10},
+        {"alias": "FCTNM", "type": "String", "length": 32},
+        {"alias": "ATRP", "type": "String", "length": 10},
+        {"alias": "OBJP", "type": "String", "length": 10},
+        {"alias": "FMT", "type": "String", "length": 10},
+        {"alias": "DL01", "type": "String", "length": 30}
+      ],
+      "rows": [
+        {"OBNM": "R0006P", "DTAN": "MCU", "OBJP": "S1", "FMT": "Section", "DL01": "Business Units"},
+        {"OBNM": "P0006", "FCTNM": "GetBusinessUnitInfo", "ATRP": "BSFN", "OBJP": "W0006A"}
+      ]
+    },
+    "F9862": {
+      "columns": [
+        {"alias": "OBNM", "type": "String", "length": 10},
+        {"alias": "FCTNM", "type": "String", "length": 32},
+        {"alias": "MD", "type": "String", "length": 60},
+        {"alias": "DSTNM", "type": "String", "length": 10}
+      ],
+      "rows": [{"OBNM": "B0000001", "FCTNM": "GetBusinessUnitInfo", "MD": "Get business unit details", "DSTNM": "D0000001"}]
+    }
+  },
+  "views": {
+    "V0006A": {
+      "rows": [
+        {"F0006.MCU": "          10", "F0006.DL01": "Head Office", "F0010.NAME": "Demo Company", "F0006.CO": "00001"},
+        {"F0006.MCU": "          30", "F0006.DL01": "Warehouse South", "F0010.NAME": "Demo Services", "F0006.CO": "00002"}
+      ]
+    }
+  }
+}

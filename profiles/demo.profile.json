@@ -1,0 +1,12 @@
+{
+  "name": "demo-offline",
+  "tools_release": "9.2.26",
+  "backend": "fake",
+  "fake_fixture": "../runner/tests/fixtures/demo_db.json",
+  "runner": {
+    "work_dir": "../runner/work",
+    "wait_seconds": 10,
+    "job_timeout_seconds": 60,
+    "max_rows": 1000
+  }
+}

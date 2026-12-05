@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jde-runner"
+version = "0.1.0"
+description = "JDE AI Studio runner: executes agent tools through a signed-in JD Edwards E1 fat client"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+jde-runner = "jde_runner.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
