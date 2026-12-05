@@ -1,6 +1,8 @@
 """Command line: run the MCP server, or run one operation directly (in this process).
 
-  python -m jde_runner serve   --profile P --policy Q
+  python -m jde_runner serve   --profile P --policy Q                 MCP server on stdio
+  python -m jde_runner pair    --profile P --policy Q --studio URL --code CODE
+  python -m jde_runner connect --profile P --policy Q                 outbound link to the paired Studio
   python -m jde_runner probe   --profile P --policy Q
   python -m jde_runner columns --profile P --policy Q F0101
   python -m jde_runner query   --profile P --policy Q F0101 --where "AN8>=1000" --cols AN8,ALPH --max 20
@@ -23,7 +25,7 @@ from .kernel import KernelError, open_backend
 from .ops import OpError, run_op
 from .probe import kernel_checks, static_checks, summarize
 
-COMMANDS = ("serve", "probe", "columns", "query", "count", "dd", "udc", "object", "project", "where")
+COMMANDS = ("serve", "pair", "connect", "probe", "columns", "query", "count", "dd", "udc", "object", "project", "where")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -41,6 +43,8 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--codes")
     ap.add_argument("--kind", default="object", choices=("object", "data_item", "function"))
     ap.add_argument("--uses", action="store_true")
+    ap.add_argument("--studio", help="pair: Studio URL, e.g. http://studio-host:8700")
+    ap.add_argument("--code", help="pair: one-time pairing code shown by the Studio")
     return ap
 
 
@@ -74,6 +78,14 @@ def main(argv: list[str] | None = None) -> int:
         policy = load_policy(a.policy)
         if a.command == "serve":
             return _serve(profile, policy)
+        if a.command == "pair":
+            if not a.studio or not a.code:
+                raise OpError("pair needs --studio and --code")
+            from .link.client import pair
+            _print(pair(profile, a.studio, a.code))
+            return 0
+        if a.command == "connect":
+            return _connect(profile, policy)
         if a.command == "probe":
             checks = static_checks(profile)
             if all(c["ok"] for c in checks):
@@ -97,16 +109,36 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
-def _serve(profile, policy) -> int:
+def _server(profile, policy, mode: str):
     from .jobs import JobManager
-    from .mcp.server import Server, serve
+    from .mcp.server import Server
     failed = [c for c in static_checks(profile) if not c["ok"]]
     if failed:
         raise ConfigError("; ".join(f"{c['check']}: {c['detail']}" for c in failed))
     audit = Audit(profile.work_dir / "audit.jsonl", profile.name)
-    audit.record("start", profile=profile.summary(), policy=policy.summary())
+    audit.record("start", mode=mode, profile=profile.summary(), policy=policy.summary())
     jobs = JobManager(profile.source, profile.work_dir, profile.job_timeout_seconds)
-    serve(Server(profile, policy, jobs, audit))
+    return Server(profile, policy, jobs, audit), audit
+
+
+def _serve(profile, policy) -> int:
+    from .mcp.server import serve
+    server, audit = _server(profile, policy, "mcp")
+    serve(server)
+    audit.record("stop")
+    return 0
+
+
+def _connect(profile, policy) -> int:
+    from .link.client import LinkClient, load_credentials
+    creds = load_credentials(profile)
+    server, audit = _server(profile, policy, "link")
+    client = LinkClient(profile, server, audit, creds)
+    print(f"linking to {creds['link_url']} as runner {creds['runner_id']} (Ctrl+C to stop)", file=sys.stderr)
+    try:
+        client.run_forever()
+    except KeyboardInterrupt:
+        client.stop()
     audit.record("stop")
     return 0
 

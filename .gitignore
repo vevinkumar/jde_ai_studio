@@ -8,3 +8,4 @@ dist/
 runner/work/
 *.local.json
 logs/
+studio/data/

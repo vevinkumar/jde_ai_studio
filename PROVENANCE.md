@@ -47,3 +47,12 @@ Interfaces without one of these sources are not used.
 | Function | Used for | Source |
 |---|---|---|
 | `GetFileVersionInfoW`, `VerQueryValueW` (`version.dll`) | Tools release of the client kernel | Microsoft Win32 documentation |
+
+## Protocols and services
+
+| Interface | Used for | Source |
+|---|---|---|
+| WebSocket (RFC 6455) | Runner to Studio link | IETF RFC 6455 |
+| HMAC-SHA256 (RFC 2104) | Signed commands, results and handshakes | IETF RFC 2104, Python `hmac` |
+| Anthropic Messages API | Model provider `anthropic` | Anthropic API documentation |
+| OpenAI Chat Completions API | Model provider `openai` (and compatible gateways) | OpenAI API documentation |

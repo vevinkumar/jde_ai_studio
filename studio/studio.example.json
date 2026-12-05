@@ -1,0 +1,9 @@
+{
+  "listen": {"host": "127.0.0.1", "port": 8700},
+  "public_url": null,
+  "data_dir": "data",
+  "approval": "writes",
+  "model": {
+    "provider": "mock"
+  }
+}

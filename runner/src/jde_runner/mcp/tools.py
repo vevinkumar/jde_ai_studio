@@ -80,8 +80,12 @@ class ArgError(Exception):
     pass
 
 
+READ_ONLY = {"readOnlyHint": True, "destructiveHint": False}
+
+
 def public_list() -> list[dict]:
-    return [{k: v for k, v in t.items() if k != "op"} for t in TOOLS]
+    """Tool definitions as MCP lists them. Every phase 1 tool only reads."""
+    return [dict({k: v for k, v in t.items() if k != "op"}, annotations=READ_ONLY) for t in TOOLS]
 
 
 def check_args(tool: dict, args: dict) -> dict:

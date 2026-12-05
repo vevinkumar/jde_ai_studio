@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JDE AI Studio</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --line:#dfe3e8; --ink:#1d2430; --muted:#5f6b7a; --accent:#2563eb;
+          --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg);
+         display:grid; grid-template-columns:280px 1fr; height:100vh; }
+  aside { border-right:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  aside header { padding:14px 16px; border-bottom:1px solid var(--line); }
+  aside h1 { font-size:16px; margin:0; } .sub { color:var(--muted); font-size:12px; }
+  .section { padding:12px 16px; border-bottom:1px solid var(--line); }
+  .section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  .runner { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#cbd2da; flex:none; } .dot.on { background:var(--ok); }
+  .convs { overflow:auto; flex:1; padding:8px; }
+  .conv { padding:8px 10px; border-radius:6px; cursor:pointer; } .conv:hover { background:var(--bg); }
+  .conv.active { background:#e8effd; } .conv .t { font-weight:500; } .conv .s { color:var(--muted); font-size:12px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--panel); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  select, textarea { font:inherit; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:#fff; }
+  .code { font:600 18px ui-monospace,Menlo,Consolas,monospace; letter-spacing:.06em; margin:6px 0; }
+  pre, code { font:12px/1.4 ui-monospace,Menlo,Consolas,monospace; }
+  .tool pre { white-space:pre-wrap; word-break:break-word; max-height:320px; overflow:auto; }
+  pre.cmd { white-space:pre-wrap; word-break:break-all; background:var(--bg); padding:8px; border-radius:6px; margin:6px 0 0; }
+  main { display:flex; flex-direction:column; min-height:0; }
+  #thread { flex:1; overflow:auto; padding:20px 28px; }
+  .msg { max-width:900px; margin:0 auto 14px; }
+  .msg.user .bubble { background:#e8effd; border-radius:10px; padding:10px 12px; display:inline-block; white-space:pre-wrap; }
+  .msg.assistant .bubble { white-space:pre-wrap; }
+  .tool { border:1px solid var(--line); background:var(--panel); border-radius:8px; margin:6px 0; }
+  .tool summary { padding:6px 10px; cursor:pointer; color:var(--muted); }
+  .tool .body { padding:0 10px 10px; } .tool.err summary { color:var(--bad); }
+  table.grid { border-collapse:collapse; margin-top:6px; font-size:12px; }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:3px 6px; text-align:left; white-space:pre; }
+  table.grid th { background:var(--bg); }
+  .approval { border:1px solid var(--warn); background:#fffbeb; border-radius:8px; padding:10px 12px; margin:6px 0; }
+  .status { max-width:900px; margin:0 auto; color:var(--muted); font-size:12px; padding:0 0 8px; }
+  .error { color:var(--bad); }
+  form#composer { border-top:1px solid var(--line); background:var(--panel); padding:12px 28px; display:flex; gap:8px; }
+  form#composer textarea { flex:1; resize:vertical; min-height:44px; max-height:200px; }
+  .empty { color:var(--muted); text-align:center; margin-top:15vh; }
+  #login { grid-column:1/3; display:flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <div><h1>JDE AI Studio</h1><p>Open the link the Studio printed when it started (it carries the access token).</p></div>
+</div>
+<aside id="side" hidden>
+  <header><h1>JDE AI Studio</h1><div class="sub" id="modelInfo"></div></header>
+  <div class="section">
+    <h2>Runners</h2>
+    <div id="runners"></div>
+    <button id="pairBtn" style="margin-top:8px">Pair a runner</button>
+    <div id="pairBox" hidden></div>
+  </div>
+  <div class="section">
+    <h2>New conversation</h2>
+    <div style="display:flex; gap:6px"><select id="runnerPick" style="flex:1"></select><button id="newBtn" class="primary">New</button></div>
+  </div>
+  <div class="convs" id="convs"></div>
+</aside>
+<main id="main" hidden>
+  <div id="thread"><div class="empty">Pair a runner, then start a conversation.</div></div>
+  <div class="status" id="status"></div>
+  <form id="composer"><textarea id="input" placeholder="Ask about your JDE system, e.g. which tables use data item MCU?" disabled></textarea>
+    <button class="primary" id="send" disabled>Send</button></form>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("token")) { sessionStorage.setItem("token", params.get("token")); history.replaceState(null, "", "/"); }
+  const token = sessionStorage.getItem("token");
+  const $ = id => document.getElementById(id);
+  if (!token) { $("login").hidden = false; return; }
+  $("side").hidden = $("main").hidden = false;
+
+  let state = null, current = null, lastSeq = -1, timer = null;
+
+  async function api(method, path, body) {
+    const r = await fetch(path, { method, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+                                 body: body ? JSON.stringify(body) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { sessionStorage.removeItem("token"); location.reload(); }
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    return data;
+  }
+  const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+    for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(k ?? "")); return e; };
+
+  async function refreshState() {
+    state = await api("GET", "/api/state");
+    const m = state.model; $("modelInfo").textContent = `Model: ${m.provider}${m.model ? " · " + m.model : ""} · approvals: ${state.approval}`;
+    $("runners").replaceChildren(...(state.runners.length ? state.runners.map(r =>
+      el("div", { class: "runner" }, el("span", { class: "dot" + (r.online ? " on" : "") }),
+         el("span", {}, `${r.name}${r.instance && r.instance !== r.name ? " (" + r.instance + ")" : ""}`),
+         el("span", { class: "sub" }, r.online ? "online" : "offline"))) : [el("div", { class: "sub" }, "No runner paired yet.")]));
+    const pick = $("runnerPick"), keep = pick.value;
+    pick.replaceChildren(...state.runners.map(r => el("option", { value: r.id }, `${r.name}${r.online ? "" : " (offline)"}`)));
+    if (keep) pick.value = keep;
+    $("newBtn").disabled = !state.runners.length;
+    $("convs").replaceChildren(...state.conversations.map(c => el("div", { class: "conv" + (current === c.id ? " active" : ""), onclick: () => open(c.id) },
+      el("div", { class: "t" }, c.title), el("div", { class: "s" }, `${runnerName(c.runner_id)} · ${c.status}`))));
+  }
+  const runnerName = id => (state.runners.find(r => r.id === id) || {}).name || id;
+
+  $("pairBtn").onclick = async () => {
+    const p = await api("POST", "/api/pairing-codes");
+    const studio = location.origin;
+    $("pairBox").hidden = false;
+    $("pairBox").replaceChildren(el("div", { class: "code" }, p.code),
+      el("div", { class: "sub" }, "Valid for 15 minutes, once. On the fat client run:"),
+      el("pre", { class: "cmd" }, `python -m jde_runner pair @A --studio ${studio} --code ${p.code}\npython -m jde_runner connect @A`));
+  };
+  $("newBtn").onclick = async () => {
+    const rid = $("runnerPick").value; if (!rid) return;
+    const c = await api("POST", "/api/conversations", { runner_id: rid, title: "Conversation " + new Date().toLocaleString() });
+    await refreshState(); open(c.id);
+  };
+
+  async function open(id) { current = id; lastSeq = -1; $("thread").replaceChildren(); await poll(); refreshState(); }
+
+  function grid(text) {
+    try { const d = JSON.parse(text);
+      if (d && Array.isArray(d.columns) && Array.isArray(d.rows)) {
+        const t = el("table", { class: "grid" }, el("tr", {}, ...d.columns.map(c => el("th", {}, c))));
+        d.rows.slice(0, 100).forEach(r => t.append(el("tr", {}, ...r.map(v => el("td", {}, v)))));
+        return t; } } catch (e) {}
+    return null;
+  }
+
+  function render(data) {
+    const thread = $("thread"), atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    const results = {}; data.messages.filter(m => m.role === "tool").forEach(m => results[m.call_id] = m);
+    thread.replaceChildren();
+    for (const m of data.messages) {
+      if (m.role === "user") thread.append(el("div", { class: "msg user" }, el("div", { class: "bubble" }, m.text)));
+      if (m.role === "assistant") {
+        const box = el("div", { class: "msg assistant" });
+        if (m.text) box.append(el("div", { class: "bubble" }, m.text));
+        for (const c of m.tool_calls || []) {
+          const r = results[c.id];
+          const body = el("div", { class: "body" }, el("pre", {}, JSON.stringify(c.args, null, 1)));
+          if (r) { const g = grid(r.content); body.append(g || el("pre", {}, r.content.length > 6000 ? r.content.slice(0, 6000) + " …" : r.content)); }
+          box.append(el("details", { class: "tool" + (r && r.is_error ? " err" : "") },
+            el("summary", {}, `${c.name} ${r ? (r.is_error ? "· failed" : "· done") : "· running…"}`), body));
+        }
+        thread.append(box);
+      }
+    }
+    for (const a of data.approvals.filter(a => a.status === "pending")) {
+      thread.append(el("div", { class: "msg" }, el("div", { class: "approval" },
+        el("div", {}, el("strong", {}, "Approval needed: "), a.tool),
+        el("pre", {}, JSON.stringify(a.args, null, 1)),
+        el("button", { class: "primary", onclick: () => decide(a.id, true) }, "Approve"), " ",
+        el("button", { onclick: () => decide(a.id, false) }, "Decline"))));
+    }
+    if (!data.messages.length) thread.append(el("div", { class: "empty" }, "Ask a question to start."));
+    const st = data.conversation.status;
+    $("status").replaceChildren(st === "running" ? "Working…" : st === "waiting" ? "Waiting for your approval." :
+      st === "error" ? el("span", { class: "error" }, "Error: " + (data.conversation.error || "")) : "");
+    const busy = st === "running" || st === "waiting";
+    $("input").disabled = $("send").disabled = busy;
+    if (atBottom) thread.scrollTop = thread.scrollHeight;
+    return busy;
+  }
+
+  async function poll() {
+    clearTimeout(timer); if (!current) return;
+    try { const data = await api("GET", "/api/conversations/" + current); const busy = render(data);
+      timer = setTimeout(poll, busy ? 1000 : 5000); }
+    catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); timer = setTimeout(poll, 5000); }
+  }
+  async function decide(id, approve) { await api("POST", "/api/approvals/" + id, { approve }); poll(); }
+
+  $("composer").onsubmit = async ev => {
+    ev.preventDefault(); const text = $("input").value.trim(); if (!text || !current) return;
+    try { await api("POST", `/api/conversations/${current}/messages`, { text }); $("input").value = ""; poll(); }
+    catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); }
+  };
+  $("input").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("composer").requestSubmit(); } });
+
+  refreshState(); setInterval(refreshState, 5000);
+})();
+</script>
+</body>
+</html>

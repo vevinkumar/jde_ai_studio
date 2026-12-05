@@ -29,7 +29,23 @@ Studio (cloud)                                   Customer network
 * **Release scope.** Only Tools 9.2.26.x is supported. The client binaries carry no release number, so the
   installer declares the release (from Help > About) in the profile, and the runner refuses any other value.
 
-## Misuse controls (planned for the Studio connection)
+## Studio link (pilot)
+
+1. The Studio shows a one-time pairing code. `jde_runner pair` exchanges it for a runner id and a 256-bit secret,
+   stored in the runner's work folder (`link.json`) and in the Studio database.
+2. `jde_runner connect` opens an outbound WebSocket to `/link` and sends a signed hello with its tool list; the
+   Studio answers with a signed welcome. Neither side accepts the other without a valid signature.
+3. Every command carries the runner id, an issue time, an expiry (2 minutes) and a one-time nonce, signed with the
+   shared secret. The runner refuses a command that is unsigned, tampered, for another runner, expired or replayed,
+   then applies the same argument and policy checks as an MCP call. Results go back signed.
+4. The Studio asks for approval before any tool that is not marked read-only (or before every tool with
+   `approval: all`).
+
+For the pilot the link runs over plain `ws://` on a trusted network, with signed messages. Production adds TLS
+(`wss://`, supported by the runner today when the Studio sits behind a TLS endpoint) and per-runner client
+certificates.
+
+## Misuse controls
 
 | Risk | Control |
 |---|---|

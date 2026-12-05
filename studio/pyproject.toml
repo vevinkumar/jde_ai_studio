@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jde-studio"
+version = "0.1.0"
+description = "JDE AI Studio: web portal and agent service that drives paired JDE runners"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+jde-studio = "jde_studio.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jde_studio = ["static/*"]

@@ -5,8 +5,8 @@ developer's E1 fat client executes the agent's tool calls through the developer'
 
 | Part | Folder | Status |
 |---|---|---|
-| Runner (fat client side) | [`runner/`](runner/README.md) | Phase 1: read-only tools over MCP |
-| Studio (portal and agent) | [`studio/`](studio/README.md) | Planned; runs locally for the pilot, AWS later |
+| Runner (fat client side) | [`runner/`](runner/README.md) | Read-only tools over MCP (stdio) and over the Studio link |
+| Studio (portal and agent) | [`studio/`](studio/README.md) | Local pilot: chat page, agent loop, approvals, pluggable model |
 | Configuration examples | [`profiles/`](profiles/) | Instance profile and local policy |
 | Documentation | [`docs/`](docs/) | Architecture, configuration |
 
