@@ -9,15 +9,20 @@ from .. import __version__
 from ..audit import Audit
 from ..config import PolicyError, Policy, Profile
 from ..jobs import JobManager
-from .tools import BY_NAME, ArgError, check_args, public_list
+from .tools import ArgError, check_args, public_list, spec
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_TEXT = 400_000
 
 
 class Server:
-    def __init__(self, profile: Profile, policy: Policy, jobs: JobManager, audit: Audit):
+    def __init__(self, profile: Profile, policy: Policy, jobs: JobManager, audit: Audit,
+                 include_studio: bool = False, max_text: int = MAX_TEXT):
         self.profile, self.policy, self.jobs, self.audit = profile, policy, jobs, audit
+        self.include_studio, self.max_text = include_studio, max_text
+
+    def tools(self) -> list[dict]:
+        return public_list(self.policy, self.include_studio)
 
     # -- JSON-RPC -----------------------------------------------------------------------------------------------
     def handle(self, msg: dict) -> dict | None:
@@ -33,7 +38,7 @@ class Server:
             if method == "ping":
                 return _ok(mid, {})
             if method == "tools/list":
-                return _ok(mid, {"tools": public_list()})
+                return _ok(mid, {"tools": self.tools()})
             if method == "tools/call":
                 params = msg.get("params") or {}
                 return _ok(mid, self.call(params.get("name"), params.get("arguments") or {}))
@@ -43,31 +48,40 @@ class Server:
 
     # -- tools --------------------------------------------------------------------------------------------------
     def call(self, name: str, args: dict) -> dict:
-        tool = BY_NAME.get(name)
-        if tool is None:
-            return _tool_error(f"unknown tool {name}")
+        if name == "jde_job_status":
+            return self._job_status(args)
+        if name == "jde_settings":
+            return _tool_text({"profile": self.profile.summary(), "policy": self.policy.summary()})
+        tool = spec(name)
+        listed = {t["name"] for t in self.tools()}
+        if tool is None or name not in listed:
+            return _tool_error(f"unknown tool {name}" if tool is None else
+                               f"{name} is not available here (policy mode {self.policy.mode})")
         try:
             clean = check_args(tool, args)
             wait = args.get("wait_seconds", self.profile.wait_seconds)
             if not isinstance(wait, (int, float)) or isinstance(wait, bool):
                 raise ArgError("wait_seconds must be a number")
-            if name == "jde_settings":
-                return _tool_text({"profile": self.profile.summary(), "policy": self.policy.summary()})
-            if name == "jde_job_status":
-                job = self.jobs.get(clean["job_id"])
-                if job is None:
-                    return _tool_error(f"unknown job {clean['job_id']}")
-                self.jobs.wait(job, wait)
-                return self._job_answer(job)
             self.policy.check_datasource(clean.get("datasource"))
+            if tool.access == "write" and tool.action and self.policy.is_refused(tool.action):
+                raise PolicyError(f"the local policy refuses '{tool.action}'")
         except (ArgError, PolicyError) as e:
             self.audit.record("refused", tool=name, args=args, reason=str(e))
             return _tool_error(str(e))
-        job = self.jobs.submit(tool["op"], clean)
+        job = self.jobs.submit(name, clean)
         self.audit.record("call", tool=name, args=clean, job=job.id)
         self.jobs.wait(job, wait)
         if job.status in ("done", "failed"):
             self.audit.record("result", job=job.id, status=job.status, error=job.error)
+        return self._job_answer(job)
+
+    def _job_status(self, args: dict) -> dict:
+        job_id = args.get("job_id") if isinstance(args, dict) else None
+        job = self.jobs.get(job_id) if isinstance(job_id, str) else None
+        if job is None:
+            return _tool_error(f"unknown job {job_id}")
+        wait = args.get("wait_seconds", self.profile.wait_seconds)
+        self.jobs.wait(job, wait if isinstance(wait, (int, float)) and not isinstance(wait, bool) else 0)
         return self._job_answer(job)
 
     def _job_answer(self, job) -> dict:
@@ -76,7 +90,7 @@ class Server:
             return _tool_error(json.dumps(view, ensure_ascii=False))
         if job.status != "done":
             view["hint"] = "still running: call jde_job_status with this job_id"
-        return _tool_text(view.get("result") if job.status == "done" else view)
+        return _tool_text(view.get("result") if job.status == "done" else view, self.max_text)
 
 
 def _ok(mid, result: dict) -> dict:
@@ -87,9 +101,9 @@ def _err(mid, code: int, message: str) -> dict:
     return {"jsonrpc": "2.0", "id": mid, "error": {"code": code, "message": message}}
 
 
-def _tool_text(value) -> dict:
+def _tool_text(value, max_text: int = MAX_TEXT) -> dict:
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    if len(text) > MAX_TEXT:
+    if len(text) > max_text:
         return _tool_error(f"the result is {len(text)} characters; ask for fewer rows or columns")
     return {"content": [{"type": "text", "text": text}], "isError": False}
 

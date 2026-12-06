@@ -1,0 +1,41 @@
+{
+ "fileList": [
+  {
+   "directory": "Orchestrations",
+   "fileName": "DEMO_ORCH_GetAddressNames.xml",
+   "duplicate": false,
+   "udoFileName": "DEMO_ORCH_GetAddressNames",
+   "type": "ORCH",
+   "shortDesc": "Demo",
+   "message": "ready_to_submit",
+   "uploadFile": true
+  },
+  {
+   "directory": "ServiceRequests",
+   "fileName": "DEMO_GRVY_ShapeAddressNames.xml",
+   "duplicate": false,
+   "udoFileName": "DEMO_GRVY_ShapeAddressNames",
+   "type": "SREQ",
+   "subType": "CUSTOM",
+   "message": "ready_to_submit",
+   "uploadFile": true
+  },
+  {
+   "directory": "ServiceRequests",
+   "fileName": "DEMO_DREQ_AddressNames.xml",
+   "duplicate": true,
+   "udoFileName": "DEMO_DREQ_AddressNames",
+   "type": "SREQ",
+   "subType": "DATA_REQUEST",
+   "message": "file_exists"
+  },
+  {
+   "directory": "ServiceRequests",
+   "fileName": "DEMO_GRVY_PrepAddressNames.xml",
+   "duplicate": true,
+   "udoFileName": "DEMO_GRVY_PrepAddressNames",
+   "type": "SREQ",
+   "message": "only_shared_records"
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+  "tables": {
+    "F55DEMO1": {"name": "F55DEMO1", "prefix": "DM", "primary_index": 1, "indexes": {"1": ["MCU"]},
+                 "columns": [{"alias": "MCU", "seq": 0, "type": "String", "length": 12},
+                             {"alias": "CO", "seq": 1, "type": "String", "length": 5},
+                             {"alias": "DL01", "seq": 2, "type": "String", "length": 30},
+                             {"alias": "MATH01", "seq": 3, "type": "MathNumeric"},
+                             {"alias": "EV01", "seq": 4, "type": "Character"},
+                             {"alias": "DCTO", "seq": 5, "type": "String", "length": 2}]},
+    "F55DEMO2": {"name": "F55DEMO2", "prefix": "DL", "primary_index": 1, "indexes": {"1": ["MCU", "LNID"]},
+                 "columns": [{"alias": "MCU", "seq": 0, "type": "String", "length": 12},
+                             {"alias": "LNID", "seq": 1, "type": "MathNumeric"},
+                             {"alias": "DL01", "seq": 2, "type": "String", "length": 30},
+                             {"alias": "MATH01", "seq": 3, "type": "MathNumeric"}]},
+    "F0010": {"name": "F0010", "prefix": "CC", "primary_index": 1, "indexes": {"1": ["CO"]},
+              "columns": [{"alias": "CO", "seq": 0, "type": "String", "length": 5},
+                          {"alias": "NAME", "seq": 1, "type": "String", "length": 30}]}
+  },
+  "views": {
+    "V55DEMO1": {"name": "V55DEMO1", "primary_table": "F55DEMO1", "primary_keys": ["MCU"],
+                 "tables": [{"table": "F55DEMO1", "instance": 0}],
+                 "columns": [{"table": "F55DEMO1", "alias": "MCU"}, {"table": "F55DEMO1", "alias": "CO"},
+                             {"table": "F55DEMO1", "alias": "DL01"}, {"table": "F55DEMO1", "alias": "MATH01"},
+                             {"table": "F55DEMO1", "alias": "EV01"}, {"table": "F55DEMO1", "alias": "DCTO"}]},
+    "V55DEMO2": {"name": "V55DEMO2", "primary_table": "F55DEMO2", "primary_keys": ["MCU", "LNID"],
+                 "tables": [{"table": "F55DEMO2", "instance": 0}],
+                 "columns": [{"table": "F55DEMO2", "alias": "MCU"}, {"table": "F55DEMO2", "alias": "LNID"},
+                             {"table": "F55DEMO2", "alias": "DL01"}, {"table": "F55DEMO2", "alias": "MATH01"}]},
+    "V0010A": {"name": "V0010A", "primary_table": "F0010", "primary_keys": ["CO"],
+               "tables": [{"table": "F0010", "instance": 0}],
+               "columns": [{"table": "F0010", "alias": "CO"}, {"table": "F0010", "alias": "NAME"}]}
+  },
+  "ds": {
+    "T55DEMO1": {"name": "T55DEMO1", "type": "PO", "members": [
+      {"name": "szDefaultCompany_CO", "alias": "CO", "item_id": 1, "type": "String", "length": 5},
+      {"name": "cSuppressAutoFind_EV01", "alias": "EV01", "item_id": 2, "type": "Character", "length": 1},
+      {"name": "mnLimit_MATH01", "alias": "MATH01", "item_id": 3, "type": "MathNumeric"},
+      {"name": "jdAsOfDate_UPMJ", "alias": "UPMJ", "item_id": 4, "type": "Date"}]},
+    "W55DEMO9A": {"name": "W55DEMO9A", "type": "FORM", "members": [
+      {"name": "szMCU", "alias": "MCU", "item_id": 1, "type": "String", "length": 12}]},
+    "D55DEMO1": {"name": "D55DEMO1", "type": "BSFN", "members": [
+      {"name": "szBusinessUnit", "alias": "MCU", "item_id": 1, "type": "String", "length": 12, "required": true},
+      {"name": "szDescription", "alias": "DL01", "item_id": 2, "type": "String", "length": 30}]}
+  },
+  "dd": {
+    "MCU": {"alias": "MCU", "type": "String", "length": 12, "c_name": "CostCenter", "description": "Business Unit"},
+    "CO": {"alias": "CO", "type": "String", "length": 5, "c_name": "Company", "description": "Company"},
+    "DL01": {"alias": "DL01", "type": "String", "length": 30, "c_name": "Description", "description": "Description"},
+    "DL02": {"alias": "DL02", "type": "String", "length": 30, "c_name": "Description01002", "description": "Description 02"},
+    "MATH01": {"alias": "MATH01", "type": "MathNumeric", "length": 15, "decimals": 2, "c_name": "MathNumeric01", "description": "Math Numeric 01"},
+    "EV01": {"alias": "EV01", "type": "Character", "length": 1, "c_name": "EverestEventPoint01", "description": "Event Point 01"},
+    "LNID": {"alias": "LNID", "type": "MathNumeric", "length": 6, "decimals": 3, "c_name": "LineNumber", "description": "Line Number"},
+    "NAME": {"alias": "NAME", "type": "String", "length": 30, "c_name": "Name", "description": "Name"},
+    "DCTO": {"alias": "DCTO", "type": "String", "length": 2, "c_name": "OrderType", "description": "Order Type"},
+    "KY": {"alias": "KY", "type": "String", "length": 10, "c_name": "UserDefinedCode", "description": "User Defined Code"},
+    "INT01": {"alias": "INT01", "type": "Integer", "length": 11, "c_name": "Integer01", "description": "Integer 01"},
+    "UPMJ": {"alias": "UPMJ", "type": "Date", "length": 6, "c_name": "DateUpdated", "description": "Date Updated"}
+  }
+}

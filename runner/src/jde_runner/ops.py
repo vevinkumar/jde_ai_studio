@@ -1,54 +1,26 @@
-"""Operations a worker runs against the kernel."""
+"""Run one tool in the worker process."""
 from __future__ import annotations
 
-from .config import Profile
-from .kernel import Backend, KernelError
-from .meta import Meta
-from .probe import kernel_checks, static_checks, summarize
-from .query import QueryError, Reader
+from .context import Context, OpError
+from .kernel import KernelError
+from .query import QueryError
+
+__all__ = ["OpError", "run_tool"]
 
 
-class OpError(Exception):
-    """An operation failed in a way the caller can fix."""
-
-
-def _list(args: dict, key: str) -> list[str]:
-    value = args.get(key) or []
-    if isinstance(value, str):
-        value = [value]
-    return [str(v) for v in value]
-
-
-def run_op(backend: Backend, profile: Profile, op: str, args: dict):
-    reader = Reader(backend, profile.max_rows)
-    meta = Meta(reader)
-    ds = (args.get("datasource") or "").strip() or None
+def run_tool(ctx: Context, name: str, args: dict):
+    from .features import registry
+    spec = registry().get(name)
+    if spec is None:
+        raise OpError(f"unknown tool {name}")
+    if spec.feature and not ctx.policy.allows_feature(spec.feature):
+        raise OpError(f"{name} needs the extended feature '{spec.feature}', which the local policy does not "
+                      "switch on (policy: extended_features)")
     try:
-        if op == "probe":
-            return summarize(static_checks(profile) + kernel_checks(backend, profile))
-        if op == "columns":
-            return reader.table_columns(args["table"], ds)
-        if op == "count":
-            return reader.run(args["table"], _list(args, "where"), None, 0, True, ds)
-        if op == "query":
-            return reader.run(args["table"], _list(args, "where"), _list(args, "cols") or None,
-                              int(args.get("max_rows") or 0), False, ds)
-        if op == "dd_item":
-            items = [i.upper() for i in _list(args, "items")]
-            return [meta.dd_item(i) for i in items]
-        if op == "udc":
-            return meta.udc(args["system_code"].upper(), args["record_type"].upper(), _list(args, "codes") or None)
-        if op == "object":
-            return [meta.object(n.upper(), bool(args.get("versions"))) for n in _list(args, "names")]
-        if op == "project":
-            return meta.project(args["project"].upper())
-        if op == "find_objects":
-            return meta.find_objects(str(args["text"]), str(args.get("type") or "TBLE"),
-                                     int(args.get("max_items") or 30))
-        if op == "where_used":
-            kind = args.get("kind", "object")
-            name = args["name"] if kind == "function" else args["name"].upper()
-            return meta.where_used(name, kind, bool(args.get("uses")), int(args.get("max_items") or 100))
+        if spec.access == "write":
+            from .guard import require_build
+            require_build(ctx, spec.action)
+        return spec.handler(ctx, args)
     except (QueryError, KernelError, ValueError) as e:
         message = str(e)
         if message.startswith("cannot open table") and "data source" not in message:
@@ -56,4 +28,3 @@ def run_op(backend: Backend, profile: Profile, op: str, args: dict):
         raise OpError(message) from None
     except KeyError as e:
         raise OpError(f"missing argument {e.args[0]}") from None
-    raise OpError(f"unknown operation {op!r}")

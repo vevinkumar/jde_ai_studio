@@ -12,6 +12,8 @@
   python -m jde_runner object  --profile P --policy Q P0101 --versions
   python -m jde_runner project --profile P --policy Q PRJ123_01
   python -m jde_runner where   --profile P --policy Q F0101 [--kind object|data_item|function] [--uses]
+  python -m jde_runner ais-login --profile P --policy Q              save the AIS password (asks for it)
+  python -m jde_runner ais-check --profile P --policy Q              AIS reachable, sign-on works
 """
 from __future__ import annotations
 
@@ -22,10 +24,12 @@ import sys
 from .audit import Audit
 from .config import ConfigError, PolicyError, load_policy, load_profile
 from .kernel import KernelError, open_backend
-from .ops import OpError, run_op
+from .context import Context, OpError
+from .ops import run_tool
 from .probe import kernel_checks, static_checks, summarize
 
-COMMANDS = ("serve", "pair", "connect", "probe", "columns", "query", "count", "dd", "udc", "object", "project", "where")
+COMMANDS = ("serve", "pair", "connect", "probe", "columns", "query", "count", "dd", "udc", "object", "project", "where",
+            "ais-login", "ais-check")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -46,6 +50,10 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--studio", help="pair: Studio URL, e.g. http://studio-host:8700")
     ap.add_argument("--code", help="pair: one-time pairing code shown by the Studio")
     return ap
+
+
+OPS = {"columns": "jde_table_columns", "query": "jde_query", "count": "jde_count", "dd_item": "jde_dd_item",
+       "udc": "jde_udc", "object": "jde_object", "project": "jde_project", "where_used": "jde_where_used"}
 
 
 def _op_args(a) -> tuple[str, dict]:
@@ -86,6 +94,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if a.command == "connect":
             return _connect(profile, policy)
+        if a.command == "ais-login":
+            return _ais_login(profile)
+        if a.command == "ais-check":
+            ctx = Context(profile, policy, "jde_ais_check")
+            try:
+                result = run_tool(ctx, "jde_ais_check", {})
+            finally:
+                ctx.close()
+            _print(result)
+            return 0 if result.get("ok") else 1
         if a.command == "probe":
             checks = static_checks(profile)
             if all(c["ok"] for c in checks):
@@ -98,18 +116,18 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         op, args = _op_args(a)
         policy.check_datasource(args.get("datasource"))
-        backend = open_backend(profile)
+        ctx = Context(profile, policy, OPS[op])
         try:
-            _print(run_op(backend, profile, op, args))
+            _print(run_tool(ctx, OPS[op], args))
         finally:
-            backend.close()
+            ctx.close()
         return 0
     except (ConfigError, PolicyError, KernelError, OpError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
 
-def _server(profile, policy, mode: str):
+def _server(profile, policy, mode: str, policy_path=None):
     from .jobs import JobManager
     from .mcp.server import Server
     failed = [c for c in static_checks(profile) if not c["ok"]]
@@ -117,8 +135,9 @@ def _server(profile, policy, mode: str):
         raise ConfigError("; ".join(f"{c['check']}: {c['detail']}" for c in failed))
     audit = Audit(profile.work_dir / "audit.jsonl", profile.name)
     audit.record("start", mode=mode, profile=profile.summary(), policy=policy.summary())
-    jobs = JobManager(profile.source, profile.work_dir, profile.job_timeout_seconds)
-    return Server(profile, policy, jobs, audit), audit
+    jobs = JobManager(profile.source, policy.source, profile.work_dir, profile.job_timeout_seconds)
+    link = mode == "link"
+    return Server(profile, policy, jobs, audit, include_studio=link, max_text=50_000_000 if link else 400_000), audit
 
 
 def _serve(profile, policy) -> int:
@@ -140,6 +159,31 @@ def _connect(profile, policy) -> int:
     except KeyboardInterrupt:
         client.stop()
     audit.record("stop")
+    return 0
+
+
+def _ais_login(profile) -> int:
+    """Ask for the AIS password and keep it in Windows Credential Manager, bound to the profile's AIS URL and user."""
+    import getpass
+    from .ais import AisError, AisSettings
+    from .ais.credentials import CredentialError, default_store
+    try:
+        settings = AisSettings.from_profile(profile)
+    except AisError as e:
+        raise OpError(str(e)) from None
+    if not sys.stdin.isatty():
+        raise OpError("ais-login asks for the password: run it in a terminal")
+    if settings.insecure:
+        print(f"warning: {settings.url} is plain http: the password crosses the network unencrypted", file=sys.stderr)
+    password = getpass.getpass(f"AIS password for {settings.user} @ {settings.url}: ")
+    if not password:
+        raise OpError("no password entered; nothing was saved")
+    try:
+        target = default_store().write(settings.url, settings.user, password)
+    except CredentialError as e:
+        raise OpError(str(e)) from None
+    print(f"saved in Windows Credential Manager as {target}; test it with: python -m jde_runner ais-check "
+          "--profile ... --policy ...", file=sys.stderr)
     return 0
 
 

@@ -10,5 +10,24 @@
     "wait_seconds": 45,
     "job_timeout_seconds": 900,
     "max_rows": 5000
+  },
+  "omw": {
+    "save_pathcode": "<save location path code>",
+    "save_datasource": "Central Objects - <save location path code>",
+    "release": "E920"
+  },
+  "ube": {
+    "batch_datasource": "<batch server map data source>",
+    "print_queue": "D:\\E920\\PrintQueue"
+  },
+  "ais": {
+    "url": "https://<dv-ais-host>:<port>",
+    "user": "<your JDE user>",
+    "environment": "JDV920",
+    "role": "*ALL",
+    "timeout_seconds": 120
+  },
+  "compile": {
+    "vcvars": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\VC\\Auxiliary\\Build\\vcvars64.bat"
   }
 }

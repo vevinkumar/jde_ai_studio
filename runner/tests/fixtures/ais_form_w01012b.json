@@ -1,0 +1,54 @@
+{
+ "fs_P01012_W01012B": {
+  "title": "Work With Addresses",
+  "data": {
+   "z_AT1_54": {
+    "id": 54,
+    "title": "Search Type",
+    "value": "C",
+    "internalValue": "C",
+    "editable": true
+   },
+   "z_ALPH_58": {
+    "id": 58,
+    "title": "Alpha Name",
+    "value": "",
+    "internalValue": "",
+    "editable": true
+   },
+   "gridData": {
+    "id": 1,
+    "columns": {
+     "z_AN8_19": "Address Number",
+     "z_ALPH_20": "Alpha Name"
+    },
+    "rowset": [
+     {
+      "rowIndex": 0,
+      "MOExist": false,
+      "z_AN8_19": 1001,
+      "z_ALPH_20": "Demo Customer One"
+     },
+     {
+      "rowIndex": 1,
+      "MOExist": false,
+      "z_AN8_19": 1002,
+      "z_ALPH_20": "Demo Customer Two"
+     }
+    ],
+    "summary": {
+     "records": 2,
+     "moreRecords": false
+    }
+   }
+  },
+  "errors": [],
+  "warnings": []
+ },
+ "stackId": 1,
+ "stateId": 1,
+ "rid": "0123456789abcdef",
+ "currentApp": "P01012_W01012B_ZJDE0001",
+ "timeStamp": "2026-12-01:10.00.00",
+ "sysErrors": []
+}

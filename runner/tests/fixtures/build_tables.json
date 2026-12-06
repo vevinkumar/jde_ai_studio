@@ -1,0 +1,231 @@
+{
+ "tables": {
+  "F9200": {
+   "keys": {
+    "1": [
+     "dtai"
+    ]
+   },
+   "rows": [
+    {
+     "dtai": "Y55DEMO9",
+     "sy": "55"
+    },
+    {
+     "dtai": "Y55DEMO8",
+     "sy": "55"
+    }
+   ]
+  },
+  "F9202": {
+   "keys": {
+    "1": [
+     "dtai",
+     "lngp",
+     "syr"
+    ]
+   },
+   "rows": [
+    {
+     "dtai": "Y55DEMO9",
+     "dscr": "Old row"
+    }
+   ]
+  },
+  "F9203": {
+   "keys": {
+    "1": [
+     "dtai",
+     "lngp",
+     "syr",
+     "scrn"
+    ]
+   },
+   "rows": [
+    {
+     "dtai": "Y55DEMO9",
+     "dsca": "Old alpha"
+    }
+   ]
+  },
+  "F9210": {
+   "keys": {
+    "1": [
+     "dtai"
+    ],
+    "2": [
+     "owdi"
+    ]
+   },
+   "rows": [
+    {
+     "dtai": "Y55DEMO9",
+     "owdi": "DemoOldMember"
+    },
+    {
+     "dtai": "Y55DEMO8",
+     "owdi": "DemoUsedMember"
+    }
+   ]
+  },
+  "F0004": {
+   "keys": {
+    "1": [
+     "sy",
+     "rt"
+    ]
+   },
+   "rows": [
+    {
+     "sy": "55",
+     "rt": "DM",
+     "dl01": "Old"
+    },
+    {
+     "sy": "55",
+     "rt": "XX",
+     "dl01": "Other"
+    }
+   ]
+  },
+  "F0005": {
+   "keys": {
+    "1": [
+     "sy",
+     "rt",
+     "ky"
+    ]
+   },
+   "rows": [
+    {
+     "sy": "55",
+     "rt": "DM",
+     "ky": "         A",
+     "dl01": "Old A"
+    }
+   ]
+  },
+  "F9000": {
+   "keys": {
+    "1": [
+     "taskid"
+    ],
+    "2": [
+     "tasknm"
+    ]
+   },
+   "rows": []
+  },
+  "F9001": {
+   "keys": {
+    "1": [
+     "rltype",
+     "frmrel",
+     "thrrel",
+     "parnttsk",
+     "childtsk"
+    ]
+   },
+   "rows": []
+  },
+  "F9006": {
+   "keys": {
+    "1": [
+     "varname",
+     "rltype"
+    ]
+   },
+   "rows": []
+  },
+  "F55DEMO1": {
+   "columns": [
+    [
+     "mcu",
+     "string",
+     13
+    ],
+    [
+     "dl01",
+     "string",
+     31
+    ],
+    [
+     "amt",
+     "number",
+     0
+    ],
+    [
+     "dte",
+     "date",
+     0
+    ],
+    [
+     "ev01",
+     "char",
+     0
+    ]
+   ],
+   "keys": {
+    "1": [
+     "mcu"
+    ],
+    "2": [
+     "dl01",
+     "mcu"
+    ]
+   },
+   "rows": [
+    {
+     "mcu": "       DEMO1",
+     "dl01": "First",
+     "amt": "1.50",
+     "dte": "2026-01-02",
+     "ev01": "Y"
+    }
+   ]
+  },
+  "F55DEMO2": {
+   "columns": [
+    [
+     "doco",
+     "number",
+     0
+    ],
+    [
+     "lnid",
+     "number",
+     0
+    ],
+    [
+     "dsc1",
+     "string",
+     31
+    ]
+   ],
+   "keys": {
+    "1": [
+     "doco",
+     "lnid"
+    ]
+   },
+   "rows": [
+    {
+     "doco": "100",
+     "lnid": "1",
+     "dsc1": "Line 1"
+    },
+    {
+     "doco": "100",
+     "lnid": "2",
+     "dsc1": "Line 2"
+    },
+    {
+     "doco": "200",
+     "lnid": "1",
+     "dsc1": "Other"
+    }
+   ]
+  }
+ },
+ "header_f55demo1": "/* demo table header */\n#ifndef __F55DEMO1_H\n#define __F55DEMO1_H\n\ntypedef struct tagF55DEMO1\n{\n   JCHAR      d1mcu[13];       /* Business Unit */\n   JCHAR      d1dl01[31];\n   MATH_NUMERIC d1amt;\n   JDEDATE    d1dte;\n   JCHAR      d1ev01;\n   ID         d1ukid;\n} F55DEMO1, FAR *LPF55DEMO1;\n\ntypedef struct tagKEY1_F55DEMO1\n{\n   JCHAR      d1mcu[13];\n} KEY1_F55DEMO1;\n\ntypedef struct tagKEY2_F55DEMO1\n{\n   JCHAR      d1dl01[31];\n   ID         d1ukid;\n} KEY2_F55DEMO1;\n#endif\n"
+}

@@ -7,15 +7,23 @@ import re
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, wire
+from . import __version__, cards, wire
 from .agent import Agent
 from .config import Settings
 from .link import RunnerHub
 from .store import Store
 
 MAX_BODY = 1 << 20
+ARTIFACT_ID = r"art_[0-9a-f]{12}"
+SAFE_NAME = re.compile(r"[^A-Za-z0-9_.-]")
+
+
+def artifact_filename(art: dict) -> str:
+    """Download name of an artifact: the object name and .par (PARs) or .zip (version specs, orchestrations)."""
+    ext = ".zip" if art["kind"] == "orch" or art["kind"].endswith("_version") else ".par"
+    return SAFE_NAME.sub("_", art["object"].replace("|", "_"))[:80] + ext
 
 
 class App:
@@ -90,8 +98,42 @@ def make_handler(app: App):
                 if not conv:
                     return self._json(404, {"error": "no such conversation"})
                 return self._json(200, {"conversation": conv, "messages": app.store.messages(conv["id"]),
-                                        "approvals": app.store.approvals(conv["id"])})
+                                        "cards": app.store.cards(conv["id"]),
+                                        "approvals": app.store.approvals(conv["id"]),
+                                        "artifacts": app.store.artifacts(conv["id"])})
+            m = re.fullmatch(rf"/api/artifacts/({ARTIFACT_ID})", path)
+            if m:
+                art = app.store.artifact(m.group(1))
+                if not art:
+                    return self._json(404, {"error": "no such artifact"})
+                return self._json(200, dict(art, filename=artifact_filename(art),
+                                            cards=app.store.artifact_cards(art["id"])))
+            m = re.fullmatch(rf"/api/artifacts/({ARTIFACT_ID})/download", path)
+            if m:
+                return self._download(m.group(1), (parse_qs(urlsplit(self.path).query).get("file") or [None])[0])
             return self._json(404, {"error": "not found"})
+
+        def _download(self, art_id: str, file: str | None):
+            art = app.store.artifact(art_id)
+            if not art:
+                return self._json(404, {"error": "no such artifact"})
+            if file:
+                data = app.store.artifact_files(art_id).get(file)
+                if data is None:
+                    return self._json(404, {"error": "the artifact has no such file"})
+                name = SAFE_NAME.sub("_", file.replace("\\", "/").split("/")[-1])[:120] or "file"
+            else:
+                data, name = app.store.artifact_data(art_id) or b"", artifact_filename(art)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            if not file:
+                self.send_header("X-Content-SHA256", art["sha256"])
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
 
         def do_POST(self):
             path = urlsplit(self.path).path
@@ -121,6 +163,20 @@ def make_handler(app: App):
                 if not app.agent.post(m.group(1), text.strip()):
                     return self._json(409, {"error": "the assistant is still working on the last message"})
                 return self._json(202, {"ok": True})
+            m = re.fullmatch(rf"/api/cards/({cards.ID_PATTERN})", path)
+            if m:
+                card = app.store.card(m.group(1))
+                if not card:
+                    return self._json(404, {"error": "no such card"})
+                answer, note = body.get("answer"), body.get("note", "")
+                if answer not in cards.ANSWERS[card["kind"]]:
+                    return self._json(400, {"error": f"answer must be one of {', '.join(cards.ANSWERS[card['kind']])}"})
+                if not isinstance(note, str) or len(note) > cards.MAX_NOTE:
+                    return self._json(400, {"error": f"note must be text of at most {cards.MAX_NOTE} characters"})
+                decided = app.agent.answer(card["id"], answer, note.strip())
+                if not decided:
+                    return self._json(409, {"error": "this card was already answered"})
+                return self._json(200, {"ok": True, "status": decided["status"]})
             m = re.fullmatch(r"/api/approvals/(apr_[0-9a-f]{12})", path)
             if m:
                 if not isinstance(body.get("approve"), bool):
@@ -168,11 +224,12 @@ def load_token(settings: Settings) -> str:
     return token
 
 
-def build(settings: Settings, model=None) -> tuple[ThreadingHTTPServer, App]:
+def build(settings: Settings, model=None, hub=None) -> tuple[ThreadingHTTPServer, App]:
+    """The HTTP server and the app. `hub` replaces the runner hub (tests use an in-process runner)."""
     from .models import make_model
     store = Store(settings.data_dir / "studio.db")
     store.reset_interrupted()
-    hub = RunnerHub(store)
+    hub = hub or RunnerHub(store)
     agent = Agent(store, hub, model or make_model(settings.model), settings.approval)
     app = App(settings, store, hub, agent, load_token(settings))
     server = ThreadingHTTPServer((settings.host, settings.port), make_handler(app))

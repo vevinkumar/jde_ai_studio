@@ -1,0 +1,17 @@
+{
+ "username": "DEMO",
+ "environment": "JDV920",
+ "role": "*ALL",
+ "jasserver": "https://jas.example.test:8080",
+ "userInfo": {
+  "token": "TOKEN-DEMO-1",
+  "locale": "en",
+  "dateFormat": "MDE",
+  "addressNumber": 4242,
+  "alphaName": "Demo User",
+  "appsRelease": "E920",
+  "username": "DEMO"
+ },
+ "userAuthorized": false,
+ "adminAuthorized": false
+}

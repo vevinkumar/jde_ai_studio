@@ -58,7 +58,11 @@ class TABLECACHE(C.Structure):                 # JDEKSTRT.H, leading members
 
 
 class JdbBackend:
+    """Attached E1 session. Feature modules may load further kernel functions with fn(name, restype, argtypes)
+    and use henv / huser; system_bin is the client's bin64 folder."""
+
     def __init__(self, system_bin: str):
+        self.system_bin = system_bin
         if sys.platform != "win32":
             raise KernelError("the jdb backend needs Windows and an E1 fat client")
         if C.sizeof(C.c_void_p) != 8:
@@ -73,7 +77,7 @@ class JdbBackend:
         self._libs = [C.WinDLL(os.path.join(system_bin, n)) for n in ("jdekrnl.dll", "jdel.dll")
                       if os.path.exists(os.path.join(system_bin, n))]
         vp, i = C.c_void_p, C.c_int
-        f = self._fn
+        f = self.fn
         self._init_env = f("JDB_InitEnv", i, [C.POINTER(vp)])
         self._init_user = f("JDB_InitUser", i, [vp, C.POINTER(vp), C.c_wchar_p, i])
         self._open_table = f("JDB_OpenTable", i, [vp, C.c_wchar_p, C.c_uint, vp, C.c_ushort, C.c_wchar_p,
@@ -94,14 +98,14 @@ class JdbBackend:
         self._env_name = f("jdeGetUsersEnvironmentName", vp, [vp, vp], required=False)
         self._glossary = f("jdeGetGlossaryText", vp, [C.c_wchar_p, C.c_wchar_p, i], required=False)
         self._free_glossary = f("jdeFreeGlossaryText", i, [vp], required=False)
-        self._henv, self._huser = vp(), vp()
-        if self._init_env(C.byref(self._henv)) != JDEDB_PASSED:
+        self.henv, self.huser = vp(), vp()
+        if self._init_env(C.byref(self.henv)) != JDEDB_PASSED:
             raise KernelError("could not attach to the E1 session: is the fat client signed in on this machine?")
-        if self._init_user(self._henv, C.byref(self._huser), None, 0) != JDEDB_PASSED:
-            self._free_env(self._henv)
+        if self._init_user(self.henv, C.byref(self.huser), None, 0) != JDEDB_PASSED:
+            self._free_env(self.henv)
             raise KernelError("could not start a user session on the E1 kernel")
 
-    def _fn(self, name, restype, argtypes, required=True):
+    def fn(self, name, restype, argtypes, required=True):
         for lib in self._libs:
             fn = getattr(lib, name, None)
             if fn is not None:
@@ -115,23 +119,23 @@ class JdbBackend:
     def session_info(self) -> dict:
         env = None
         if self._env_name:
-            p = self._env_name(self._henv, self._huser)
+            p = self._env_name(self.henv, self.huser)
             env = C.wstring_at(p).strip() if p else None
         return {"environment": env, "release": self.release}
 
     def close(self) -> None:
-        if self._huser:
-            self._free_user(self._huser)
-            self._huser = C.c_void_p()
-        if self._henv:
-            self._free_env(self._henv)
-            self._henv = C.c_void_p()
+        if self.huser:
+            self._free_user(self.huser)
+            self.huser = C.c_void_p()
+        if self.henv:
+            self._free_env(self.henv)
+            self.henv = C.c_void_p()
 
     # -- reads ---------------------------------------------------------------------------------------------------
     def _open(self, name: str, is_view: bool, datasource: str | None) -> C.c_void_p:
         h = C.c_void_p()
-        rc = (self._open_view(self._huser, name, datasource, C.byref(h)) if is_view else
-              self._open_table(self._huser, name, 0, None, 0, datasource, C.byref(h)))
+        rc = (self._open_view(self.huser, name, datasource, C.byref(h)) if is_view else
+              self._open_table(self.huser, name, 0, None, 0, datasource, C.byref(h)))
         if rc != JDEDB_PASSED:
             kind = "business view" if is_view else "table"
             where = f" in data source {datasource!r}" if datasource else ""

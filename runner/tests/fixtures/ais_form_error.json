@@ -1,0 +1,24 @@
+{
+ "fs_P55DEMO1_W55DEMO1A": {
+  "title": "Demo Entry",
+  "data": {
+   "z_AN8_12": {
+    "id": 12,
+    "title": "Address Number",
+    "value": "999999",
+    "internalValue": "999999"
+   }
+  },
+  "errors": [
+   {
+    "CODE": "0002",
+    "TITLE": "Address Number Invalid",
+    "ERRORCONTROL": "12",
+    "DESC": "The address number does not exist in the Address Book."
+   }
+  ],
+  "warnings": []
+ },
+ "currentApp": "P55DEMO1_W55DEMO1A_ZJDE0001",
+ "sysErrors": []
+}

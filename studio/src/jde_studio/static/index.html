@@ -45,7 +45,34 @@
   table.grid { border-collapse:collapse; margin-top:6px; font-size:12px; }
   table.grid th, table.grid td { border:1px solid var(--line); padding:3px 6px; text-align:left; white-space:pre; }
   table.grid th { background:var(--bg); }
-  .approval { border:1px solid var(--warn); background:#fffbeb; border-radius:8px; padding:10px 12px; margin:6px 0; }
+  .approval, .card { border:1px solid var(--warn); background:#fffbeb; border-radius:8px; padding:10px 12px; margin:6px 0; }
+  .card.scope { border-color:var(--accent); background:#eff4ff; }
+  .card.action { border-color:#7c3aed; background:#f5f3ff; }
+  .card.review { border-color:var(--line); background:var(--panel); }
+  .card h3 { font-size:14px; margin:0 0 6px; } .card .meta { color:var(--muted); font-size:12px; margin:2px 0 6px; }
+  .card textarea { width:100%; min-height:38px; margin:6px 0; resize:vertical; }
+  .card .buttons { display:flex; gap:6px; flex-wrap:wrap; }
+  .card ul { margin:4px 0 6px; padding-left:20px; }
+  .chip { display:inline-block; border-radius:10px; padding:0 8px; font-size:12px; background:#eef1f5; color:var(--muted); }
+  .chip.ok { background:#dcfce7; color:var(--ok); } .chip.bad { background:#fee2e2; color:var(--bad); }
+  .chip.warn { background:#fef3c7; color:var(--warn); }
+  details.artifacts { max-width:900px; margin:0 auto 12px; border:1px solid var(--line); background:var(--panel); border-radius:8px; }
+  details.artifacts summary { padding:6px 10px; cursor:pointer; color:var(--muted); }
+  .art { display:flex; align-items:center; gap:8px; padding:5px 10px; border-top:1px solid var(--line); }
+  .art .name { font-weight:500; } .art .grow { flex:1; color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  dialog#review { width:min(1100px, 94vw); height:min(820px, 90vh); border:1px solid var(--line); border-radius:10px; padding:0; }
+  dialog#review::backdrop { background:rgba(15,23,42,.35); }
+  .rv { display:flex; flex-direction:column; height:100%; }
+  .rv header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:flex-start; }
+  .rv header .grow { flex:1; } .rv h2 { font-size:16px; margin:0; }
+  .tabs { display:flex; gap:4px; padding:8px 16px 0; border-bottom:1px solid var(--line); }
+  .tabs button { border-bottom:none; border-radius:6px 6px 0 0; } .tabs button.on { background:var(--bg); font-weight:600; }
+  .rv .pane { flex:1; overflow:auto; padding:12px 16px; }
+  .rv .pane pre { white-space:pre-wrap; word-break:break-word; background:var(--bg); padding:8px; border-radius:6px; }
+  .rv footer { border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; align-items:center; }
+  .rv footer textarea { flex:1; min-height:36px; }
+  .diff .add { color:var(--ok); } .diff .del { color:var(--bad); } .diff .hunk { color:var(--muted); }
+  ul.errs li { color:var(--bad); } ul.warns li { color:var(--warn); }
   .status { max-width:900px; margin:0 auto; color:var(--muted); font-size:12px; padding:0 0 8px; }
   .error { color:var(--bad); }
   form#composer { border-top:1px solid var(--line); background:var(--panel); padding:12px 28px; display:flex; gap:8px; }
@@ -74,6 +101,7 @@
 </aside>
 <main id="main" hidden>
   <div id="thread"><div class="empty">Pair a runner, then start a conversation.</div></div>
+  <dialog id="review"></dialog>
   <div class="status" id="status"></div>
   <form id="composer"><textarea id="input" placeholder="Ask about your JDE system, e.g. which tables use data item MCU?" disabled></textarea>
     <button class="primary" id="send" disabled>Send</button></form>
@@ -87,7 +115,7 @@
   if (!token) { $("login").hidden = false; return; }
   $("side").hidden = $("main").hidden = false;
 
-  let state = null, current = null, lastSeq = -1, timer = null;
+  let state = null, current = null, timer = null;
 
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
@@ -131,7 +159,7 @@
     await refreshState(); open(c.id);
   };
 
-  async function open(id) { current = id; lastSeq = -1; $("thread").replaceChildren(); await poll(); refreshState(); }
+  async function open(id) { current = id; lastKey = ""; cardNodes.clear(); $("thread").replaceChildren(); await poll(); refreshState(); }
 
   // Markdown subset for assistant answers, built as DOM nodes (never innerHTML): paragraphs, headings, lists,
   // tables, code blocks, **bold** and `code`.
@@ -189,10 +217,170 @@
     return null;
   }
 
+  // -- cards -----------------------------------------------------------------------------------------------------
+  // Pending cards keep their DOM node between polls, so a note being typed is not lost.
+  const cardNodes = new Map();
+  const short = h => (h || "").slice(0, 12);
+  const textList = (items, cls) => el("ul", cls ? { class: cls } : {}, ...(items || []).map(x => el("li", {}, typeof x === "string" ? x : JSON.stringify(x))));
+  function validationChip(v) {
+    if (!v || v.ok === undefined || v.ok === null) return el("span", { class: "chip" }, "not validated");
+    if (v.ok === false) return el("span", { class: "chip bad" }, `validation failed${v.errors !== undefined ? " · " + (Array.isArray(v.errors) ? v.errors.length : v.errors) + " errors" : ""}`);
+    const w = Array.isArray(v.warnings) ? v.warnings.length : (v.warnings || 0);
+    return el("span", { class: "chip " + (w ? "warn" : "ok") }, w ? `valid · ${w} warnings` : "valid");
+  }
+  async function answer(id, ans, note) {
+    try { await api("POST", "/api/cards/" + id, { answer: ans, note: (note || "").trim() }); cardNodes.delete(id); lastKey = ""; poll(); }
+    catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); }
+  }
+  function noteBox(placeholder) { return el("textarea", { placeholder, maxlength: "2000" }); }
+
+  function cardNode(c) {
+    const p = c.payload || {};
+    if (c.kind === "approval") {
+      const box = el("div", { class: "card approval" }, el("h3", {}, "Approval needed: ", el("code", {}, c.tool || p.tool || "")));
+      if (p.artifact) {
+        const a = p.artifact;
+        box.append(el("div", {}, `Installs ${a.object} (${a.kind}, ${a.omw_type})${a.project ? " into " + a.project : ""} through ${a.route}`),
+          el("div", { class: "meta" }, `sha256 ${short(a.sha256)}… · ${a.size} bytes${a.files && a.files.length ? " · files: " + a.files.join(", ") : ""}${a.needs_build ? " · must be compiled in BusBuild afterwards" : ""}`),
+          el("div", { class: "buttons" }, el("button", { onclick: () => openReview(a.id) }, "Open review")));
+        const args = Object.assign({}, p.args); box.append(el("pre", {}, JSON.stringify(args, null, 1)));
+      } else box.append(el("pre", {}, JSON.stringify(p.args, null, 1)));
+      box.append(el("div", { class: "buttons" },
+        el("button", { class: "primary", onclick: () => answer(c.id, "approve") }, "Approve"),
+        el("button", { onclick: () => answer(c.id, "decline") }, "Decline")));
+      return el("div", { class: "msg" }, box);
+    }
+    if (c.kind === "scope") {
+      const note = noteBox("Note for the assistant (optional)");
+      return el("div", { class: "msg" }, el("div", { class: "card scope" },
+        el("h3", {}, "Confirm the scope of this change"),
+        el("div", {}, el("strong", {}, "OMW projects: "), (p.projects || []).join(", ")),
+        el("div", {}, el("strong", {}, "Objects: "), (p.names || []).join(", ")),
+        p.note ? el("div", { class: "meta" }, p.note) : "",
+        el("div", { class: "meta" }, "Installs and changes are allowed only inside this scope. Nothing is checked in or promoted."),
+        note,
+        el("div", { class: "buttons" },
+          el("button", { class: "primary", onclick: () => answer(c.id, "confirm", note.value) }, "Confirm scope"),
+          el("button", { onclick: () => answer(c.id, "decline", note.value) }, "Decline"))));
+    }
+    if (c.kind === "action") {
+      const note = noteBox("What happened (optional), e.g. error messages");
+      return el("div", { class: "msg" }, el("div", { class: "card action" },
+        el("h3", {}, p.title || "Your action is needed"),
+        el("div", {}, markdown(p.instructions || "")),
+        note,
+        el("div", { class: "buttons" },
+          el("button", { class: "primary", onclick: () => answer(c.id, "done", note.value) }, "Done"),
+          el("button", { onclick: () => answer(c.id, "failed", note.value) }, "Failed"))));
+    }
+    if (c.kind === "review") {
+      const note = noteBox("What should change? (sent to the assistant)");
+      return el("div", { class: "msg" }, el("div", { class: "card review" },
+        el("h3", {}, `Review ${p.object || ""} `, el("span", { class: "chip" }, `${p.kind || ""} · ${p.omw_type || ""}`), " ", validationChip(p.validation)),
+        textList((p.summary || []).slice(0, 8)),
+        el("div", { class: "meta" }, `sha256 ${short(p.sha256)}…${p.needs_build ? " · must be compiled in BusBuild after the install" : ""}`),
+        note,
+        el("div", { class: "buttons" },
+          el("button", { onclick: () => openReview(p.artifact_id || c.artifact_id) }, "Open review"),
+          el("button", { class: "primary", onclick: () => answer(c.id, "accept", note.value) }, "Looks good"),
+          el("button", { onclick: () => answer(c.id, "reject", note.value) }, "Request changes"))));
+    }
+    return el("div");
+  }
+
+  // -- artifacts ---------------------------------------------------------------------------------------------------
+  let artifactsOpen = false;
+  function artifactList(arts) {
+    const d = el("details", { class: "artifacts" }, el("summary", {}, `Artifacts (${arts.length})`));
+    d.open = artifactsOpen; d.addEventListener("toggle", () => { artifactsOpen = d.open; });
+    for (const a of arts) {
+      d.append(el("div", { class: "art" }, el("span", { class: "name" }, a.object),
+        el("span", { class: "chip" }, a.kind), validationChip(a.validation),
+        el("span", { class: "chip" + (a.status === "installed" ? " ok" : "") }, a.status + (a.install && a.install.project ? " · " + a.install.project : "")),
+        el("span", { class: "grow" }, (a.summary || []).slice(0, 2).join(" · ")),
+        el("button", { onclick: () => openReview(a.id) }, "Review"),
+        el("button", { onclick: () => download(a.id) }, "Download")));
+    }
+    return d;
+  }
+  async function download(id, file) {
+    try {
+      const r = await fetch(`/api/artifacts/${id}/download${file ? "?file=" + encodeURIComponent(file) : ""}`, { headers: { "Authorization": "Bearer " + token } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+      const name = ((r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/) || [])[1] || "artifact";
+      const url = URL.createObjectURL(await r.blob()), a = el("a", { href: url, download: name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); }
+  }
+  function valueView(v) {
+    if (v === null || v === undefined) return el("div", { class: "sub" }, "(none)");
+    if (typeof v === "string") return el("pre", {}, v);
+    if (Array.isArray(v) && v.every(x => typeof x === "string")) return el("pre", {}, v.join("\n"));
+    return el("pre", {}, JSON.stringify(v, null, 1));
+  }
+  function diffView(text) {
+    if (!text) return el("div", { class: "sub" }, "(no differences, or nothing to compare)");
+    const pre = el("pre", { class: "diff" });
+    for (const line of text.split("\n")) {
+      const cls = /^\+/.test(line) ? "add" : /^-/.test(line) ? "del" : /^@@|^\.\.\./.test(line) ? "hunk" : "";
+      pre.append(el("span", cls ? { class: cls } : {}, line + "\n"));
+    }
+    return pre;
+  }
+  async function openReview(id) {
+    const dlg = $("review");
+    let a;
+    try { a = await api("GET", "/api/artifacts/" + id); } catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); return; }
+    const review = a.review || {}, desc = review.describe || {}, v = a.validation || {};
+    const er = desc.event_rules !== undefined ? desc.event_rules : desc.er;
+    const rest = Object.fromEntries(Object.entries(desc).filter(([k]) => !["event_rules", "er", "summary"].includes(k)));
+    const panes = {
+      "Summary": () => el("div", {}, textList(a.summary), a.warnings && a.warnings.length ? el("div", {}, el("strong", {}, "Warnings"), textList(a.warnings, "warns")) : "",
+                          desc.summary ? el("div", {}, el("strong", {}, "Object"), valueView(desc.summary)) : "",
+                          Object.keys(rest).length ? el("div", {}, el("strong", {}, "Details"), valueView(rest)) : ""),
+      "Event rules": () => valueView(er === undefined ? "(this object has no event rules, or the describer gave none)" : er),
+      "Validation": () => el("div", {}, validationChip(v), v.errors && v.errors.length ? el("div", {}, el("strong", {}, "Errors"), textList(v.errors, "errs")) : "",
+                             v.warnings && v.warnings.length ? el("div", {}, el("strong", {}, "Warnings"), textList(v.warnings, "warns")) : "",
+                             v.info && v.info.length ? el("div", {}, el("strong", {}, "Info"), textList(v.info)) : ""),
+      "Diff": () => el("div", {}, el("div", { class: "meta" }, review.current ? `Against ${review.current.object} in ${review.current.pathcode || "the current path code"} (sha256 ${short(review.current.sha256)}…)` : (review.note || "Not compared")),
+                       diffView(review.diff)),
+      "Files": () => el("div", {}, el("div", {}, el("button", { onclick: () => download(a.id) }, `Download ${a.filename}`), ` ${a.size} bytes · sha256 ${a.sha256}`),
+                        ...(a.files || []).map(f => el("div", {}, el("button", { onclick: () => download(a.id, f.name) }, f.name), ` ${f.size} bytes · sha256 ${short(f.sha256)}…`)),
+                        a.install && a.install.tool ? el("div", {}, el("strong", {}, "Installed: "), `${a.install.project || ""} with ${a.install.tool} at ${a.install.at}`) : ""),
+    };
+    const pane = el("div", { class: "pane" }), tabs = el("div", { class: "tabs" });
+    const show = name => { pane.replaceChildren(panes[name]()); for (const b of tabs.children) b.className = b.textContent === name ? "on" : ""; };
+    for (const name of Object.keys(panes)) tabs.append(el("button", { onclick: () => show(name) }, name));
+    const pending = (a.cards || []).filter(c => c.kind === "review" && c.status === "pending").pop();
+    const decided = (a.cards || []).filter(c => c.kind === "review" && c.status !== "pending").pop();
+    const footer = el("footer", {});
+    if (pending) {
+      const note = el("textarea", { placeholder: "What should change? (sent to the assistant)", maxlength: "2000" });
+      footer.append(note, el("button", { class: "primary", onclick: () => { answer(pending.id, "accept", note.value); dlg.close(); } }, "Looks good"),
+        el("button", { onclick: () => { answer(pending.id, "reject", note.value); dlg.close(); } }, "Request changes"));
+    } else if (decided) footer.append(el("span", { class: "sub" }, `Review: ${decided.status}${decided.note ? " · " + decided.note : ""}`));
+    footer.append(el("span", { style: "flex:1" }), el("button", { onclick: () => dlg.close() }, "Close"));
+    dlg.replaceChildren(el("div", { class: "rv" },
+      el("header", {}, el("div", { class: "grow" }, el("h2", {}, a.object),
+        el("div", { class: "meta" }, `${a.kind} · ${a.omw_type} · ${a.status} · sha256 ${short(a.sha256)}…`)), validationChip(v)),
+      tabs, pane, footer));
+    show("Summary");
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // -- thread --------------------------------------------------------------------------------------------------------
+  let lastKey = "";
   function render(data) {
+    const st = data.conversation.status, busy = st === "running" || st === "waiting";
+    const cards = data.cards || [];
+    const key = JSON.stringify([current, data.messages.length, data.messages.length ? data.messages[data.messages.length - 1].seq : 0,
+      st, data.conversation.error, cards.map(c => c.id + c.status), (data.artifacts || []).map(a => a.id + a.status)]);
+    if (key === lastKey) return busy;
+    lastKey = key;
     const thread = $("thread"), atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     const results = {}; data.messages.filter(m => m.role === "tool").forEach(m => results[m.call_id] = m);
     thread.replaceChildren();
+    if ((data.artifacts || []).length) thread.append(artifactList(data.artifacts));
     for (const m of data.messages) {
       if (m.role === "user") thread.append(el("div", { class: "msg user" }, el("div", { class: "bubble" }, m.text)));
       if (m.role === "assistant") {
@@ -208,20 +396,17 @@
         thread.append(box);
       }
     }
-    for (const a of data.approvals.filter(a => a.status === "pending")) {
-      thread.append(el("div", { class: "msg" }, el("div", { class: "approval" },
-        el("div", {}, el("strong", {}, "Approval needed: "), a.tool),
-        el("pre", {}, JSON.stringify(a.args, null, 1)),
-        el("button", { class: "primary", onclick: () => decide(a.id, true) }, "Approve"), " ",
-        el("button", { onclick: () => decide(a.id, false) }, "Decline"))));
+    const pending = cards.filter(c => c.status === "pending");
+    for (const id of [...cardNodes.keys()]) if (!pending.some(c => c.id === id)) cardNodes.delete(id);
+    for (const c of pending) {
+      if (!cardNodes.has(c.id)) cardNodes.set(c.id, cardNode(c));
+      thread.append(cardNodes.get(c.id));
     }
     if (!data.messages.length) thread.append(el("div", { class: "empty" }, "Ask a question to start."));
-    const st = data.conversation.status;
-    $("status").replaceChildren(st === "running" ? "Working…" : st === "waiting" ? "Waiting for your approval." :
+    $("status").replaceChildren(st === "running" ? "Working…" : st === "waiting" ? "Waiting for you: answer the card below." :
       st === "error" ? el("span", { class: "error" }, "Error: " + (data.conversation.error || "")) : "");
-    const busy = st === "running" || st === "waiting";
     $("input").disabled = $("send").disabled = busy;
-    if (atBottom) thread.scrollTop = thread.scrollHeight;
+    if (atBottom || pending.length) thread.scrollTop = thread.scrollHeight;
     return busy;
   }
 
@@ -231,7 +416,6 @@
       timer = setTimeout(poll, busy ? 1000 : 5000); }
     catch (e) { $("status").replaceChildren(el("span", { class: "error" }, e.message)); timer = setTimeout(poll, 5000); }
   }
-  async function decide(id, approve) { await api("POST", "/api/approvals/" + id, { approve }); poll(); }
 
   $("composer").onsubmit = async ev => {
     ev.preventDefault(); const text = $("input").value.trim(); if (!text || !current) return;

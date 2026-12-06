@@ -1,0 +1,155 @@
+{
+ "name": "DEMO_ORCH_StepTypes",
+ "short": "Demo: rule, business function, form request, child orchestration and report steps",
+ "omw": "ORC_2612010001CUST",
+ "inputs": [
+  "Address_Number",
+  "Run_Report"
+ ],
+ "steps": [
+  {
+   "type": "rule",
+   "name": "DEMO_RULE_HasAddress",
+   "omw": "RUL_2612010001CUST",
+   "short": "Address_Number is not blank",
+   "in": {
+    "Address_Number": "Address_Number"
+   },
+   "when": [
+    [
+     "Address_Number",
+     "!=",
+     ""
+    ]
+   ],
+   "then": [
+    {
+     "type": "bsfn",
+     "name": "DEMO_BSFN_GetParentAddress",
+     "omw": "SRE_2612010001CUST",
+     "short": "Parent address number",
+     "object": "B0100002",
+     "function": "GetParentAddress",
+     "dstr": "D0100381",
+     "members": {
+      "szOrganizationTypeStructur": [
+       1,
+       "String"
+      ],
+      "mnAddressNumberParent": [
+       2,
+       "Numeric"
+      ],
+      "mnAddressNumber": [
+       3,
+       "Numeric"
+      ]
+     },
+     "in": {
+      "mnAddressNumber": "Address_Number"
+     },
+     "returns": {
+      "Parent_Number": "mnAddressNumberParent"
+     }
+    },
+    {
+     "type": "form",
+     "name": "DEMO_FREQ_WorkWithAddresses",
+     "omw": "SRE_2612010002CUST",
+     "short": "Work With Addresses: all search types, QBE on the address number",
+     "form": "P01012_W01012B",
+     "title": "Work With Addresses",
+     "fields": {
+      "54": "Search_Type_Filter",
+      "1[19]": "AN8"
+     },
+     "in": {
+      "Search_Type_Filter": "=*",
+      "AN8": "Address_Number"
+     },
+     "actions": [
+      [
+       "15",
+       "Find"
+      ]
+     ],
+     "return": {
+      "grid": [
+       19,
+       20
+      ]
+     },
+     "max_rows": 10
+    },
+    {
+     "type": "orchestration",
+     "name": "DEMO_ORCH_GetAddressName",
+     "omw": "ORC_2612010002CUST",
+     "in": {
+      "Address_Number": "Address_Number"
+     },
+     "out": [
+      "Alpha_Name"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "rule",
+   "name": "DEMO_RULE_RunReport",
+   "omw": "RUL_2612010002CUST",
+   "short": "Run_Report is Y",
+   "in": {
+    "Run_Report": "Run_Report"
+   },
+   "when": [
+    [
+     "Run_Report",
+     "=",
+     "Y"
+    ]
+   ],
+   "then": [
+    {
+     "type": "report",
+     "name": "DEMO_RPT_LaunchDemo",
+     "omw": "SRE_2612010003CUST",
+     "short": "Launch R55DEMO1 XJDE0001",
+     "report": "R55DEMO1",
+     "version": "XJDE0001",
+     "jde_log": true,
+     "logging_level": 6
+    }
+   ]
+  },
+  {
+   "type": "groovy",
+   "name": "DEMO_GRVY_ShapeStepTypes",
+   "omw": "SRE_2612010004CUST",
+   "short": "Demo: report what the steps returned",
+   "script": "import com.oracle.e1.common.OrchestrationAttributes;\n\n// Reports what the earlier steps returned.\nHashMap<String, Object> main(OrchestrationAttributes orchAttr, HashMap inputMap)\n{\n    HashMap<String, Object> returnMap = new HashMap<String, Object>();\n    String number = String.valueOf(inputMap.get(\"Address_Number\"));\n    if (number == \"null\") {\n        number = \"\";\n    }\n    String hasAddress = \"N\";\n    if (number.trim().length() > 0) {\n        hasAddress = \"Y\";\n    }\n    returnMap.put(\"Has_Address\", hasAddress);\n    returnMap.put(\"Parent_Number_Out\", String.valueOf(inputMap.get(\"Parent_Number\")));\n    returnMap.put(\"Form_Raw_Length\", String.valueOf(String.valueOf(inputMap.get(\"FormRaw\")).length()));\n    return returnMap;\n}\n",
+   "in": {
+    "Address_Number": "Address_Number",
+    "Parent_Number": "Parent_Number",
+    "FormRaw": "DEMO_FREQ_WorkWithAddresses.output"
+   },
+   "out": [
+    "Has_Address",
+    "Parent_Number_Out",
+    "Form_Raw_Length"
+   ],
+   "map": true
+  }
+ ],
+ "tests": [
+  {
+   "name": "known address",
+   "in": {
+    "Address_Number": "1001"
+   },
+   "expect": {
+    "Has_Address": "Y"
+   }
+  }
+ ]
+}

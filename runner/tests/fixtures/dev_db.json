@@ -1,0 +1,164 @@
+{
+  "release": "9.2.26.0",
+  "environment": "DV920",
+  "datasources": ["Central Objects - DV920", "Central Objects - PY920", "Batch - DEMO"],
+  "tables": {
+    "F9862": {
+      "columns": [{"alias": "OBNM", "type": "String", "length": 10}, {"alias": "FCTNM", "type": "String", "length": 32},
+                  {"alias": "MD", "type": "String", "length": 60}, {"alias": "DSTNM", "type": "String", "length": 10},
+                  {"alias": "EVSK", "type": "String", "length": 36}],
+      "rows": [
+        {"OBNM": "B55DEMO1", "FCTNM": "ValidateDemoCode", "MD": "Validate a demo code", "DSTNM": "D55DEMO1", "EVSK": ""},
+        {"OBNM": "B55DEMO2", "FCTNM": "DemoNoHeader", "MD": "Function without a local header", "DSTNM": "D55DEMO3", "EVSK": ""},
+        {"OBNM": "B55DEMO3", "FCTNM": "DemoCentralHeader", "MD": "Header only in the checked-in PAR", "DSTNM": "D55DEMO4", "EVSK": ""},
+        {"OBNM": "N55DEMO1", "FCTNM": "DemoNamedRule", "MD": "Demo named event rule", "DSTNM": "D55DEMO2", "EVSK": "EV-N55DEMO1-01"},
+        {"OBNM": "B55DEMO4", "FCTNM": "DemoNoStructure", "MD": "Function without a data structure", "DSTNM": "", "EVSK": ""}
+      ]
+    },
+    "F9210": {
+      "columns": [{"alias": "DTAI", "type": "String", "length": 10}, {"alias": "OWTP", "type": "Integer"},
+                  {"alias": "DTAS", "type": "Integer"}, {"alias": "DTAD", "type": "Integer"}],
+      "rows": [
+        {"DTAI": "SY", "OWTP": 2, "DTAS": 4, "DTAD": 0},
+        {"DTAI": "KY", "OWTP": 2, "DTAS": 10, "DTAD": 0},
+        {"DTAI": "EV01", "OWTP": 1, "DTAS": 1, "DTAD": 0},
+        {"DTAI": "AMT", "OWTP": 9, "DTAS": 15, "DTAD": 2},
+        {"DTAI": "DATE01", "OWTP": 11, "DTAS": 6, "DTAD": 0},
+        {"DTAI": "DL01", "OWTP": 2, "DTAS": 30, "DTAD": 0},
+        {"DTAI": "CO", "OWTP": 2, "DTAS": 5, "DTAD": 0},
+        {"DTAI": "QTY", "OWTP": 9, "DTAS": 15, "DTAD": 0}
+      ]
+    },
+    "F9203": {
+      "columns": [{"alias": "DTAI", "type": "String", "length": 10}, {"alias": "LNGP", "type": "String", "length": 2},
+                  {"alias": "DSCA", "type": "String", "length": 40}],
+      "rows": [
+        {"DTAI": "0002", "LNGP": "F", "DSCA": "Enregistrement non valide"},
+        {"DTAI": "0002", "LNGP": "", "DSCA": "Record Invalid"}
+      ]
+    },
+    "F9860": {
+      "columns": [{"alias": "OBNM", "type": "String", "length": 10}, {"alias": "MD", "type": "String", "length": 60},
+                  {"alias": "FUNO", "type": "String", "length": 4}, {"alias": "SY", "type": "String", "length": 4}],
+      "rows": [
+        {"OBNM": "R55DEMO1", "MD": "Demo report", "FUNO": "UBE", "SY": "55"},
+        {"OBNM": "P55DEMO1", "MD": "Demo application", "FUNO": "APPL", "SY": "55"},
+        {"OBNM": "F55DEMO1", "MD": "Demo table", "FUNO": "TBLE", "SY": "55"},
+        {"OBNM": "V55DEMO1", "MD": "Demo view", "FUNO": "BSVW", "SY": "55"},
+        {"OBNM": "B55DEMO1", "MD": "Demo functions", "FUNO": "BSFN", "SY": "55"},
+        {"OBNM": "N55DEMO1", "MD": "Demo named event rule", "FUNO": "NER", "SY": "55"},
+        {"OBNM": "D55DEMO1", "MD": "Demo data structure", "FUNO": "DSTR", "SY": "55"},
+        {"OBNM": "T55DEMO1", "MD": "Demo processing options", "FUNO": "GT", "SY": "55"},
+        {"OBNM": "M55DEMO1", "MD": "Demo menu", "FUNO": "MENU", "SY": "55"}
+      ]
+    },
+    "F983051": {
+      "columns": [{"alias": "PID", "type": "String", "length": 10}, {"alias": "VERS", "type": "String", "length": 10},
+                  {"alias": "JD", "type": "String", "length": 50}, {"alias": "USER", "type": "String", "length": 10},
+                  {"alias": "VED", "type": "Date"}, {"alias": "DSTNM", "type": "String", "length": 10}],
+      "rows": [
+        {"PID": "R55DEMO1", "VERS": "V55DEMO1", "JD": "Demo version one", "USER": "DEMO", "VED": "2026-11-30", "DSTNM": "T55DEMO1"},
+        {"PID": "R55DEMO1", "VERS": "V55DEMO2", "JD": "Demo version two", "USER": "DEMO", "VED": "2026-12-01", "DSTNM": "T55DEMO1"},
+        {"PID": "R55DEMO1", "VERS": "V55DEMO3", "JD": "Demo version without PO", "USER": "DEMO", "VED": "2026-12-02", "DSTNM": ""},
+        {"PID": "P55DEMO1", "VERS": "ZJDE0001", "JD": "Interactive version", "USER": "DEMO", "VED": "2026-12-01", "DSTNM": "T55DEMO1"}
+      ]
+    },
+    "F986110": {
+      "columns": [{"alias": "JOBNBR", "type": "Math Numeric"}, {"alias": "JOBSTS", "type": "Character", "length": 1},
+                  {"alias": "FNDFUF2", "type": "String", "length": 50}, {"alias": "USER", "type": "String", "length": 10},
+                  {"alias": "EXEHOST", "type": "String", "length": 15}, {"alias": "SBMDATE", "type": "Date"}],
+      "rows": []
+    }
+  },
+  "templates": {
+    "D55DEMO1": [
+      {"item": 1, "name": "szSystemCode", "alias": "SY", "required": true, "io": "I"},
+      {"item": 2, "name": "szUserDefinedCode", "alias": "KY", "required": true, "io": "I"},
+      {"item": 3, "name": "cErrorCode", "alias": "EV01", "required": false, "io": "O"},
+      {"item": 4, "name": "mnAmount", "alias": "AMT", "required": false, "io": "IO"},
+      {"item": 5, "name": "jdDate", "alias": "DATE01", "required": false, "io": "I"},
+      {"item": 6, "name": "idCount", "alias": "", "required": false, "io": "O"},
+      {"item": 7, "name": "szDescription", "alias": "DL01", "required": false, "io": "O"},
+      {"item": 8, "name": "pReserved", "alias": "", "required": false, "io": ""}
+    ],
+    "D55DEMO3": [
+      {"item": 1, "name": "szCompany", "alias": "CO", "required": true, "io": "I"},
+      {"item": 2, "name": "mnQuantity", "alias": "QTY", "required": false, "io": "O"}
+    ],
+    "D55DEMO4": [
+      {"item": 1, "name": "szCompany", "alias": "CO", "required": true, "io": "I"}
+    ],
+    "T55DEMO1": [
+      {"item": 1, "name": "szCompany", "alias": "CO", "required": false, "io": ""},
+      {"item": 2, "name": "mnAmount", "alias": "AMT", "required": false, "io": ""},
+      {"item": 3, "name": "cMode", "alias": "EV01", "required": false, "io": ""},
+      {"item": 4, "name": "jdAsOf", "alias": "DATE01", "required": false, "io": ""}
+    ]
+  },
+  "podata": {
+    "R55DEMO1|V55DEMO1": {"template": "T55DEMO1", "text": "00010|5.5|1|20261205\u00001|T55DEMO1|1|2|3|4\u0000\u0000"},
+    "R55DEMO1|V55DEMO2": {"template": "T55DEMO1", "text": " |0| | \u00001|T55DEMO1|1|2|3|4\u0000\u0000"},
+    "R55DEMO1|V55DEMO3": {"template": "", "text": ""},
+    "P55DEMO1|ZJDE0001": {"template": "T55DEMO1", "text": "00020|1| |20260101\u0000\u0000"}
+  },
+  "spec_tables": {
+    "Central Objects - DV920": {
+      "F98761": [
+        {"OBNM": "R55DEMO1", "VERS": "+", "RCRDTP": "1", "GNCID1": "0", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "RDABLOB": {"$xml": "<RDASPEC Report=\"R55DEMO1\" Version=\"+\"><RDARecord><RDAReport/></RDARecord></RDASPEC>"}},
+        {"OBNM": "R55DEMO1", "VERS": "+", "RCRDTP": "7", "GNCID1": "1", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "RDABLOB": {"$xml": "<RDASPEC xmlns=\"http://peoplesoft.com/e1/metadata/v1.0\" xmlns:et=\"http://peoplesoft.com/e1/metadata/v1.0/erptypes\" Report=\"R55DEMO1\" Version=\"+\"><RDARecord><RDASelect SectionID=\"1\"><CRE_HEADER szView=\"V55DEMO1\"><CRE_NODE logicOp=\"OR\" idEVDT=\"String\"><zSubject><DSOBJBSTableColumn szView=\"V55DEMO1\"><et:Dbref szTable=\"F55DEMO1\" szDict=\"CO\"/></DSOBJBSTableColumn></zSubject><zPredicate><DSOBJLiteral><DSOBJLiteralItem idEVDT=\"String\"><LiteralString>00001</LiteralString></DSOBJLiteralItem></DSOBJLiteral></zPredicate></CRE_NODE><CRE_NODE idEVDT=\"String\" eCompType=\"GR_OR_EQ\"><zSubject><DSOBJBSTableColumn szView=\"V55DEMO1\"><et:Dbref szTable=\"F55DEMO1\" szDict=\"CO\"/></DSOBJBSTableColumn></zSubject><zPredicate><DSOBJMember szTmplName=\"T55DEMO1\" idItem=\"1\"/></zPredicate></CRE_NODE></CRE_HEADER></RDASelect></RDARecord></RDASPEC>"}},
+        {"OBNM": "R55DEMO1", "VERS": "+", "RCRDTP": "7", "GNCID1": "2", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "RDABLOB": {"$xml": "<RDASPEC Report=\"R55DEMO1\" Version=\"+\"><RDARecord><RDASelect SelectionFlag=\"false\" SectionID=\"2\"><CRE_HEADER/></RDASelect></RDARecord></RDASPEC>"}},
+        {"OBNM": "R55DEMO1", "VERS": "V55DEMO2", "RCRDTP": "7", "GNCID1": "1", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "RDABLOB": {"$xml": "<RDASPEC xmlns=\"http://peoplesoft.com/e1/metadata/v1.0\" xmlns:et=\"http://peoplesoft.com/e1/metadata/v1.0/erptypes\" Report=\"R55DEMO1\" Version=\"V55DEMO2\"><RDARecord><RDASelect SectionID=\"1\"><CRE_HEADER><CRE_NODE eCompType=\"IN_LIST\"><zSubject><DSOBJBSTableColumn><et:Dbref szTable=\"F55DEMO1\" szDict=\"STYL\"/></DSOBJBSTableColumn></zSubject><zPredicate><DSOBJLiteralList><DSOBJLiteral><DSOBJLiteralItem><LiteralString>IS</LiteralString></DSOBJLiteralItem></DSOBJLiteral><DSOBJLiteral><DSOBJLiteralItem><LiteralString>BS</LiteralString></DSOBJLiteralItem></DSOBJLiteral></DSOBJLiteralList></zPredicate></CRE_NODE></CRE_HEADER></RDASelect></RDARecord></RDASPEC>"}},
+        {"OBNM": "R55DEMO1", "VERS": "V55DEMO2", "RCRDTP": "3", "GNCID1": "1", "GNCID2": "4", "WEVENT": "0", "GNCID3": "0",
+         "RDABLOB": {"$xml": "<RDASPEC Report=\"R55DEMO1\" Version=\"V55DEMO2\"><RDARecord><RDAObject/></RDARecord></RDASPEC>"}}
+      ],
+      "F98760": [
+        {"OBNM": "R55DEMO1", "VERS": "+", "TEXTID": "3", "LNGP": "", "RDABLOB": {"$xml": "<RDATEXT>Demo</RDATEXT>"}},
+        {"OBNM": "R55DEMO1", "VERS": "+", "TEXTID": "3", "LNGP": "F", "RDABLOB": {"$xml": "<RDATEXT>Demo F</RDATEXT>"}}
+      ],
+      "F98743": [
+        {"OBNM": "R55DEMO1", "ERBLOB": {"$xml": "<DSTMPL Name=\"R55DEMO1\"/>"}},
+        {"OBNM": "W55DEMO1A", "ERBLOB": {"$xml": "<DSTMPL Name=\"W55DEMO1A\"/>"}},
+        {"OBNM": "D55DEMO1", "ERBLOB": {"$xml": "<DSTMPL Name=\"D55DEMO1\"/>"}}
+      ],
+      "F98740": [
+        {"OBNM": "R55DEMO1", "VERS": "+", "PRDTYP": "2", "FMNM": "0", "CTRLID": "1", "WEVENT": "9", "EVSK": "EV-R55DEMO1-01",
+         "ERBLOB": {"$xml": "<GBRLINK/>"}},
+        {"OBNM": "R55DEMO1", "VERS": "+", "PRDTYP": "2", "FMNM": "0", "CTRLID": "2", "WEVENT": "9", "EVSK": "EV-MISSING",
+         "ERBLOB": {"$xml": "<GBRLINK/>"}},
+        {"OBNM": "P55DEMO1", "VERS": "", "PRDTYP": "1", "FMNM": "W55DEMO1A", "CTRLID": "0", "WEVENT": "4", "EVSK": "",
+         "ERBLOB": {"$xml": "<GBRLINK/>"}}
+      ],
+      "F98741": [
+        {"EVSK": "EV-R55DEMO1-01", "EVSEQ": "3", "ERBLOB": {"$xml": "<GBRSPEC>three lines</GBRSPEC>"}},
+        {"EVSK": "EV-N55DEMO1-01", "EVSEQ": "5", "ERBLOB": {"$xml": "<GBRSPEC>named rule</GBRSPEC>"}}
+      ],
+      "F98751": [
+        {"OBNM": "P55DEMO1", "RCRDTP": "1", "FMNM": "W55DEMO1A", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "FDABLOB": {"$xml": "<FDASPEC Form=\"W55DEMO1A\"/>"}},
+        {"OBNM": "P55DEMO1", "RCRDTP": "0", "FMNM": "", "GNCID2": "0", "WEVENT": "0", "GNCID3": "0",
+         "FDABLOB": {"$xml": "<FDASPEC/>"}}
+      ],
+      "F98750": [{"OBNM": "P55DEMO1", "TEXTID": "1", "LNGP": "", "FDABLOB": {"$xml": "<FDATEXT/>"}}],
+      "F98752": [{"OBNM": "P55DEMO1", "FDABLOB": {"$xml": "<SVRHDR/>"}}],
+      "F98753": [{"OBNM": "P55DEMO1", "FMNM": "W55DEMO1A", "FDABLOB": {"$xml": "<SVRDTL/>"}}],
+      "F98710": [{"OBNM": "F55DEMO1", "TBID": "123", "PFX": "DM", "UPMJ": "12/01/2026", "MD": "Demo <table> & more"}],
+      "F98711": [{"OBNM": "F55DEMO1", "OBND": "CO", "PSEQ": "1", "SQLC": "DMCO", "DDID": "9"},
+                 {"OBNM": "F55DEMO1", "OBND": "STYL", "PSEQ": "2", "SQLC": "DMSTYL", "DDID": "10"}],
+      "F98712": [{"OBNM": "F55DEMO1", "INID": "1", "PRMK": "1"}],
+      "F98713": [{"OBNM": "F55DEMO1", "INID": "1", "OBND": "CO", "SEQ": "1"}],
+      "F98720": [{"OBNM": "V55DEMO1", "BVBLOB": {"$xml": "<BUSVIEW Name=\"V55DEMO1\"/>"}}],
+      "F98762": [{"OBNM": "B55DEMO1", "FNNM": "ValidateDemoCode", "RDABLOB": {"$xml": "<BUSFUNC Name=\"ValidateDemoCode\"/>"}},
+                 {"OBNM": "N55DEMO1", "FNNM": "DemoNamedRule", "RDABLOB": {"$zlib": "<BUSFUNC Name=\"DemoNamedRule\"/>"}}],
+      "F98306": [{"OBNM": "D55DEMO1", "POTP": "1", "ITNUM": "1", "SQNUM": "1", "LNGP": "", "POTX": "Company\r\nline two"}],
+      "F98780R": []
+    },
+    "Central Objects - PY920": {
+      "F98762": [],
+      "F98780R": []
+    }
+  }
+}

@@ -54,9 +54,10 @@ def worker_command(request_file: Path, result_file: Path) -> list[str]:
 
 
 class JobManager:
-    def __init__(self, profile_path: Path, work_dir: Path, timeout_seconds: float,
+    def __init__(self, profile_path: Path, policy_path: Path, work_dir: Path, timeout_seconds: float,
                  command: Callable[[Path, Path], list[str]] = worker_command):
         self.profile_path = profile_path
+        self.policy_path = policy_path
         self.dir = work_dir / "jobs"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.timeout = timeout_seconds
@@ -107,8 +108,8 @@ class JobManager:
         req = self.dir / f"{job.id}.request.json"
         res = self.dir / f"{job.id}.result.json"
         log = self.dir / f"{job.id}.log"
-        req.write_text(json.dumps({"profile": str(self.profile_path), "op": job.op, "args": job.args}),
-                       encoding="utf-8")
+        req.write_text(json.dumps({"profile": str(self.profile_path), "policy": str(self.policy_path),
+                                   "tool": job.op, "args": job.args}), encoding="utf-8")
         env = dict(os.environ)
         env["PYTHONPATH"] = str(PACKAGE_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
         env["PYTHONIOENCODING"] = "utf-8"

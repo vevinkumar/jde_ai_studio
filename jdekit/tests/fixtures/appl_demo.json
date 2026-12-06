@@ -1,0 +1,189 @@
+{
+  "name": "P55DEMO1",
+  "description": "Demo Rows - multi-form application",
+  "project": "PRJ100_01",
+  "user": "DEMO",
+  "po_template": "T55DEMO1",
+  "forms": [
+    {
+      "type": "find_browse", "name": "W55DEMO1A", "title": "Work With Demo Rows", "view": "V55DEMO1",
+      "buttons": ["Select", "Find", "Add", "Delete", "Close"],
+      "exits": [{"name": "GridEdit", "label": "&Grid Edit"}, {"name": "Lines", "label": "&Lines", "row": true},
+                {"name": "Search", "label": "&Search"}],
+      "variables": [{"name": "frm_MCU", "dd": "MCU"}, {"name": "frm_Confirm", "dd": "EV01"}],
+      "filters": [{"name": "Company_CO", "table": "F55DEMO1", "dd": "CO", "label": "Company",
+                   "desc": {"name": "CompanyName", "dd": "NAME"}}],
+      "columns": [
+        {"table": "F55DEMO1", "dd": "MCU", "title": "Business\nUnit", "name": "BusinessUnit"},
+        {"table": "F55DEMO1", "dd": "CO", "name": "Company"},
+        {"table": "F55DEMO1", "dd": "DL01", "name": "Description", "control": "hyperlink"},
+        {"table": "F55DEMO1", "dd": "EV01", "name": "Active", "control": "checkbox", "values": ["1", "0"]},
+        {"table": "F55DEMO1", "dd": "DCTO", "name": "DocType", "control": "combo"},
+        {"table": "F55DEMO1", "dd": "MATH01", "title": "Amount", "name": "Amount", "hidden": true},
+        {"dd": "NAME", "title": "Clicked"}
+      ],
+      "interconnect": [{"field": "szCompany", "dd": "CO", "size": 5}],
+      "events": {
+        "dialog_is_initialized": ["FC Company_CO = FI szCompany", "If FC Company_CO = <Blank>",
+                                  "FC Company_CO = PO szDefaultCompany_CO", "End If"],
+        "post_dialog_is_initialized": ["If PO cSuppressAutoFind_EV01 != \"1\"", "Press Button(HC Find)", "End If"],
+        "media_object_detail": ["Media Object Structures(GT55DEMO1, <MedObj Setup>, <MedObj Setup>, GC BusinessUnit)"]
+      },
+      "object_events": {
+        "HC Select": {"button_clicked": ["Call Form(P55DEMO1, W55DEMO1B) GC BusinessUnit -> szMCU"]},
+        "HC Add": {"button_clicked": ["Call Form(P55DEMO1, W55DEMO1B)"], "post_button_clicked": ["Press Button(HC Find)"]},
+        "HC GridEdit": {"button_clicked": ["Call Form(P55DEMO1, W55DEMO1C) FC Company_CO -> szCompany"]},
+        "HC Lines": {"button_clicked": ["Call Form(P55DEMO1, W55DEMO1D) GC BusinessUnit -> szMCU"]},
+        "HC Search": {"button_clicked": [
+          "VA frm_MCU = <Blank>", "VA frm_Confirm = <Blank>",
+          "Call Form(P55DEMO1, W55DEMO1E) VA frm_MCU <- szMCU",
+          "If VA frm_MCU != <Blank>",
+          "Call Form(P55DEMO1, W55DEMO1F) VA frm_Confirm <- cConfirm",
+          "If VA frm_Confirm = \"1\"", "Call Form(P55DEMO9, W55DEMO9A) VA frm_MCU -> szMCU", "End If",
+          "End If"]},
+        "GC Description": {"column_clicked": ["GC Clicked = \"Y\""]},
+        "Grid": {"row_is_selected": ["VA frm_MCU = GC BusinessUnit"]}
+      }
+    },
+    {
+      "type": "fix_inspect", "name": "W55DEMO1B", "title": "Demo Row Revisions", "view": "V55DEMO1",
+      "options": ["end_on_add"],
+      "fields": [
+        {"table": "F55DEMO1", "dd": "MCU", "label": "Business Unit", "required": true, "dd_options": ["no_edit_rule"]},
+        {"table": "F55DEMO1", "dd": "EV01", "name": "Flag", "label": "Active", "control": "checkbox", "values": ["1", "0"]},
+        {"dd": "KY", "name": "Choice", "label": "Choice", "control": "radio",
+         "options": [{"label": "One", "value": "1"}, {"label": "Two", "value": "2"}]},
+        {"dd": "DL02", "name": "Shade", "label": "Shade", "control": "combo"},
+        {"table": "F55DEMO1", "dd": "DCTO", "name": "DocCode", "label": "Doc Type", "control": "combo", "udc": "00/DT"}
+      ],
+      "tabs": [
+        {"title": "General", "fields": [{"table": "F55DEMO1", "dd": "DL01", "label": "Description"},
+                                        {"table": "F55DEMO1", "dd": "CO", "label": "Company"}]},
+        {"title": "Amounts", "fields": [{"table": "F55DEMO1", "dd": "MATH01", "label": "Amount"}]}
+      ],
+      "text_variables": {"SaveMsg": "Do you want to save?"},
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12, "bc": "F55DEMO1.MCU"}],
+      "events": {"dialog_is_initialized": ["Add Item(FC Shade, \"R\", \"Red\", <Null>)", "Select Item(FC Shade, \"R\")",
+                                           "FC One = \"1\""]},
+      "object_events": {"FC Flag": {"button_clicked": ["If FC Flag = \"1\"", "Disable Control(FC Shade)", "End If"]},
+                        "FC Shade": {"selection_changed": ["FC DL01 = FC Shade"]},
+                        "TP General": {"tab_page_is_selected": ["Set Control Focus(FC DL01)"]}}
+    },
+    {
+      "type": "headerless_detail", "name": "W55DEMO1C", "title": "Demo Rows Grid Edit", "view": "V55DEMO1",
+      "filters": [{"name": "Company_CO", "table": "F55DEMO1", "dd": "CO", "label": "Company"},
+                  {"name": "Kind", "table": "F55DEMO1", "dd": "EV01", "label": "Kind", "control": "radio",
+                   "options": [{"label": "All"}, {"label": "Active", "value": "1"}]}],
+      "columns": [
+        {"table": "F55DEMO1", "dd": "MCU", "title": "Business\nUnit", "name": "BusinessUnit", "dd_options": ["no_edit_rule"]},
+        {"table": "F55DEMO1", "dd": "CO", "name": "Company"},
+        {"table": "F55DEMO1", "dd": "DL01", "name": "Description"}
+      ],
+      "interconnect": [{"field": "szCompany", "dd": "CO", "size": 5}],
+      "events": {"dialog_is_initialized": ["FC Company_CO = FI szCompany"],
+                 "post_dialog_is_initialized": ["Press Button(HC Find)"]}
+    },
+    {
+      "type": "header_detail", "name": "W55DEMO1D", "title": "Demo Row Lines", "view": "V55DEMO1", "grid_view": "V55DEMO2",
+      "fields": [
+        {"table": "F55DEMO1", "dd": "MCU", "label": "Business Unit", "required": true},
+        {"table": "F55DEMO1", "dd": "DL01", "label": "Description"}
+      ],
+      "columns": [
+        {"table": "F55DEMO2", "dd": "LNID", "title": "Line", "name": "Line"},
+        {"table": "F55DEMO2", "dd": "DL01", "name": "LineDescription"},
+        {"table": "F55DEMO2", "dd": "MATH01", "title": "Amount", "name": "Amount"}
+      ],
+      "object_events": {"Grid": {"add_grid_rec_to_db_before": ["BC F55DEMO2.MCU = FC MCU"]}},
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12, "bc": "F55DEMO1.MCU"}]
+    },
+    {
+      "type": "search_select", "name": "W55DEMO1E", "title": "Search for Demo Rows", "view": "V55DEMO1",
+      "filters": [{"name": "Company_CO", "table": "F55DEMO1", "dd": "CO", "label": "Company"}],
+      "columns": [{"table": "F55DEMO1", "dd": "MCU", "title": "Business\nUnit", "name": "BusinessUnit"},
+                  {"table": "F55DEMO1", "dd": "DL01", "name": "Description"}],
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12}],
+      "events": {"post_dialog_is_initialized": ["Press Button(HC Find)"]},
+      "object_events": {"HC Select": {"button_clicked": ["FI szMCU = GC BusinessUnit"]}}
+    },
+    {
+      "type": "message", "name": "W55DEMO1F", "title": "Confirm",
+      "text": ["Do you want to continue?", "(message form)"],
+      "push_buttons": [{"name": "Yes", "label": "&Yes", "behavior": "YES"}, {"name": "No", "label": "&No", "behavior": "NO"}],
+      "interconnect": [{"field": "cConfirm", "dd": "EV01"}],
+      "object_events": {"PB Yes": {"button_clicked": ["FI cConfirm = \"1\""]}, "PB No": {"button_clicked": ["FI cConfirm = \"0\""]}}
+    },
+    {
+      "type": "power_browse", "name": "W55DEMO1G", "title": "Demo Rows with Lines", "view": "V55DEMO1",
+      "buttons": ["Find", "Close"],
+      "exits": [{"name": "ShowLines", "label": "Show &Lines", "row": true}],
+      "variables": [{"name": "frm_MCU", "dd": "MCU"}],
+      "columns": [{"table": "F55DEMO1", "dd": "MCU", "title": "Business\nUnit", "name": "BusinessUnit"},
+                  {"table": "F55DEMO1", "dd": "DL01", "name": "Description"}],
+      "subforms": [{"name": "Lines", "form": "S55DEMO1A", "map": ["VA frm_MCU -> szMCU"]}],
+      "object_events": {"HC ShowLines": {"button_clicked": ["VA frm_MCU = GC BusinessUnit", "Notify Child(FC Lines)",
+                                                            "Trigger Default Child Action(FC Lines, <Subform Find>)"]}}
+    },
+    {
+      "type": "browse_subform", "name": "S55DEMO1A", "title": "Demo Row Lines (subform)", "view": "V55DEMO2",
+      "filters": [{"name": "MCU", "table": "F55DEMO2", "dd": "MCU", "label": "Business Unit"}],
+      "columns": [{"table": "F55DEMO2", "dd": "LNID", "title": "Line", "name": "Line"},
+                  {"table": "F55DEMO2", "dd": "DL01", "name": "LineDescription"}],
+      "push_buttons": [{"name": "Find", "label": "F&ind", "behavior": "FIND"}],
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12}],
+      "events": {"notified_by_parent": ["FC MCU = FI szMCU"]}
+    },
+    {
+      "type": "power_edit", "name": "W55DEMO1H", "title": "Demo Lines Editor",
+      "variables": [{"name": "frm_MCU", "dd": "MCU"}],
+      "subforms": [{"name": "Lines", "form": "S55DEMO1B", "map": ["VA frm_MCU -> szMCU"]},
+                   {"name": "Header", "form": "S55DEMO1C", "map": ["VA frm_MCU -> szMCU"]}],
+      "events": {"post_dialog_is_initialized": ["VA frm_MCU = \"DEMO1\"", "Notify Child(FC Lines)",
+                                                "Trigger Default Child Action(FC Lines, <Subform Find>)",
+                                                "Notify Child(FC Header)"]}
+    },
+    {
+      "type": "edit_subform", "name": "S55DEMO1B", "title": "Demo Lines (edit subform)", "view": "V55DEMO2",
+      "filters": [{"name": "MCU", "table": "F55DEMO2", "dd": "MCU", "label": "Business Unit"}],
+      "columns": [{"table": "F55DEMO2", "dd": "LNID", "title": "Line", "name": "Line"},
+                  {"table": "F55DEMO2", "dd": "DL01", "name": "LineDescription"}],
+      "push_buttons": [{"name": "Find", "label": "F&ind", "behavior": "FIND"},
+                       {"name": "Save", "label": "&Save", "behavior": "SAVE"}],
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12}],
+      "events": {"notified_by_parent": ["FC MCU = FI szMCU"]},
+      "object_events": {"Grid": {"add_grid_rec_to_db_before": ["BC F55DEMO2.MCU = FC MCU"]}}
+    },
+    {
+      "type": "header_subform", "name": "S55DEMO1C", "title": "Demo Header (subform)", "view": "V55DEMO1",
+      "fields": [{"table": "F55DEMO1", "dd": "MCU", "label": "Business Unit"},
+                 {"table": "F55DEMO1", "dd": "DL01", "label": "Description"}],
+      "push_buttons": [{"name": "Save", "label": "&Save", "behavior": "CUSTOM"}],
+      "interconnect": [{"field": "szMCU", "dd": "MCU", "size": 12}],
+      "events": {"notified_by_parent": ["FC MCU = FI szMCU", "F55DEMO1.FetchSingle(1) FC MCU = MCU, FC DL01 <- DL01"]},
+      "object_events": {"PB Save": {"button_clicked": ["F55DEMO1.Update(1) FC MCU = MCU, FC DL01 -> DL01", "Notify Parent"]}}
+    },
+    {
+      "type": "parent_child", "name": "W55DEMO1J", "title": "Company Tree", "view": "V0010A",
+      "tree_options": ["show_grid"],
+      "columns": [
+        {"dd": "DL01", "name": "Node", "title": "Structure", "tree": true, "width": 40},
+        {"table": "F0010", "dd": "CO", "name": "Company", "input": false},
+        {"dd": "MCU", "name": "BusinessUnit", "title": "Business Unit", "input": false}
+      ],
+      "variables": [{"name": "frm_MCU", "dd": "MCU"}, {"name": "frm_CO", "dd": "CO"}],
+      "events": {"post_dialog_is_initialized": ["Press Button(HC Find)"],
+                 "grid_record_is_fetched": ["GC Node = concat(BC F0010.CO, concat(\" \", BC F0010.NAME))"]},
+      "object_events": {"Grid": {"tree_node_is_expanding": [
+        "Suppress Fetch on Node Expand(FC Parent/Child)",
+        "F55DEMO1.SelectAll()",
+        "F55DEMO1.FetchNext(1) VA frm_MCU <- MCU, VA frm_CO <- CO",
+        "While SV File_IO_Status = CO SUCCESS",
+        "If VA frm_CO = GC Company",
+        "GB Node = VA frm_MCU", "GB BusinessUnit = VA frm_MCU",
+        "Insert Grid Buffer Row(FC Parent/Child, <Under Currently Expanding Node>, <Yes>, <No>, <No>, <No>, <No>, <No>)",
+        "End If",
+        "F55DEMO1.FetchNext(1) VA frm_MCU <- MCU, VA frm_CO <- CO",
+        "End While"]}}
+    }
+  ]
+}

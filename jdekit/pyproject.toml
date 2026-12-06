@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jdekit"
+version = "0.1.0"
+description = "JDE AI Studio object kit: PAR files, spec layouts, event rules, generators and validation (pure Python)"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jdekit = ["data/*"]

@@ -16,7 +16,6 @@ from pathlib import Path
 from .. import __version__
 from ..audit import Audit
 from ..config import ConfigError, Profile
-from ..mcp.tools import public_list
 from . import wire
 
 CREDENTIALS = "link.json"
@@ -88,7 +87,7 @@ class LinkClient:
         self.ws = ws
         try:
             hello = {"runner_id": self.runner_id, "ts": time.time(), "nonce": wire.new_nonce(),
-                     "instance": self.profile.name, "version": __version__, "tools": public_list()}
+                     "instance": self.profile.name, "version": __version__, "tools": self.server.tools()}
             ws.send(json.dumps(wire.make_signed(self.secret, "hello", hello)))
             welcome = json.loads(ws.recv())
             body = wire.check_signed(self.secret, welcome)

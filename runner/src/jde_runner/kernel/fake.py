@@ -27,6 +27,14 @@ class FakeBackend:
             raise KernelError(f"cannot load fixture {fixture}: {e}") from None
         self.release = self._db.get("release")
 
+    system_bin = None
+    henv = huser = None
+
+    def fn(self, name, restype=None, argtypes=None, required=True):
+        if required:
+            raise KernelError(f"kernel function {name} is not available in the offline fake backend")
+        return None
+
     def session_info(self) -> dict:
         return {"environment": self._db.get("environment"), "release": self.release}
 

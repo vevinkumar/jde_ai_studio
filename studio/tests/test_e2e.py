@@ -12,16 +12,16 @@ from jde_studio.config import ModelSettings, Settings
 from jde_studio.web import build
 
 
-def start_studio(approval: str):
+def start_studio(approval: str, model=None, hub=None):
     data = Path(tempfile.mkdtemp())
     settings = Settings(host="127.0.0.1", port=0, public_url=None, data_dir=data, approval=approval,
                         model=ModelSettings("mock"))
-    server, app = build(settings)
+    server, app = build(settings, model=model, hub=hub)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, app, f"http://127.0.0.1:{server.server_address[1]}"
 
 
-def start_runner(studio_url: str, code: str):
+def start_runner(studio_url: str, code: str, policy: dict | None = None):
     from jde_runner.audit import Audit
     from jde_runner.config import load_policy, load_profile
     from jde_runner.jobs import JobManager
@@ -32,11 +32,11 @@ def start_runner(studio_url: str, code: str):
     prof["fake_fixture"] = str((DEMO_PROFILE.parent / prof["fake_fixture"]).resolve())
     prof["runner"]["work_dir"] = str(tmp / "work")
     (tmp / "p.json").write_text(json.dumps(prof))
-    (tmp / "q.json").write_text(json.dumps({"mode": "read"}))
+    (tmp / "q.json").write_text(json.dumps(policy or {"mode": "read"}))
     profile, policy = load_profile(tmp / "p.json"), load_policy(tmp / "q.json")
     pair(profile, studio_url, code)
     audit = Audit(profile.work_dir / "audit.jsonl", profile.name)
-    server = Server(profile, policy, JobManager(profile.source, profile.work_dir, 60), audit)
+    server = Server(profile, policy, JobManager(profile.source, policy.source, profile.work_dir, 60), audit, include_studio=True)
     client = LinkClient(profile, server, audit, load_credentials(profile))
     threading.Thread(target=client.run_forever, daemon=True).start()
     return client, profile

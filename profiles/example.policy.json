@@ -1,8 +1,9 @@
 {
   "mode": "read",
   "allowed_datasources": ["*"],
-  "write_environments": [],
-  "project_patterns": [],
+  "write_environments": ["DV920"],
+  "project_patterns": ["PRJ*"],
   "custom_system_codes": ["55", "56", "57", "58", "59"],
-  "refused_actions": ["checkin", "promote", "delete", "status_change", "transfer", "load_project_from_par"]
+  "refused_actions": ["checkin", "promote", "delete", "status_change", "transfer", "load_project_from_par"],
+  "extended_features": ["app_run", "busbuild"]
 }

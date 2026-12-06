@@ -1,0 +1,21 @@
+{
+ "ErrorMessage": "",
+ "Rows_Returned": "2",
+ "Truncated": "N",
+ "Rows": [
+  {
+   "Address_Number": "1001",
+   "Name": "Demo Customer One",
+   "Search_Type": "C"
+  },
+  {
+   "Address_Number": "1002",
+   "Name": "Demo Customer Two",
+   "Search_Type": "C"
+  }
+ ],
+ "jde__status": "SUCCESS",
+ "jde__startTimestamp": "2026-12-01T10:00:00.000-0500",
+ "jde__endTimestamp": "2026-12-01T10:00:01.200-0500",
+ "jde__serverExecutionSeconds": 1.2
+}

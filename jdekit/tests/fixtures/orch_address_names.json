@@ -1,0 +1,158 @@
+{
+ "name": "DEMO_ORCH_GetAddressNames",
+ "short": "Demo: address book names by search type, with a count per type (F0101)",
+ "inputs": [
+  "Search_Type",
+  {
+   "name": "From_Name",
+   "required": false
+  }
+ ],
+ "steps": [
+  {
+   "type": "groovy",
+   "name": "DEMO_GRVY_PrepAddressNames",
+   "short": "Demo: validate the inputs, build the type list",
+   "script": "import com.oracle.e1.common.OrchestrationAttributes;\nimport groovy.json.JsonBuilder;\n\n// Validates the inputs and builds the search type list for the data request.\nHashMap<String, Object> main(OrchestrationAttributes orchAttr, HashMap inputMap)\n{\n    HashMap<String, Object> returnMap = new HashMap<String, Object>();\n    String types = clean(inputMap.get(\"Search_Type\"));\n    String fromName = clean(inputMap.get(\"From_Name\"));\n    String error = \"\";\n    List<Map<String, String>> rows = new ArrayList<Map<String, String>>();\n    if (types.length() == 0) {\n        error = \"Search_Type is required, e.g. C or C,V\";\n        rows.add([\"AT1\": \"~~\"]);\n    } else {\n        for (String t : types.split(\",\")) {\n            if (t.trim().length() > 0 && t.trim().length() < 4) {\n                rows.add([\"AT1\": t.trim().toUpperCase()]);\n            }\n        }\n    }\n    if (fromName.length() == 0) {\n        fromName = \"!\";\n    }\n    returnMap.put(\"Validation_Error\", error);\n    returnMap.put(\"Q_From_Name\", fromName);\n    returnMap.put(\"Types\", new JsonBuilder(rows).toString());\n    return returnMap;\n}\n\nString clean(Object value)\n{\n    if (value == null) {\n        return \"\";\n    }\n    String s = value.toString().trim();\n    if (s == \"null\") {\n        return \"\";\n    }\n    return s;\n}\n",
+   "in": {
+    "Search_Type": "Search_Type",
+    "From_Name": "From_Name",
+    "Signed_In_User": "User Id"
+   },
+   "out": [
+    "Validation_Error",
+    "Q_From_Name"
+   ],
+   "array": {
+    "name": "Types",
+    "columns": [
+     "AT1"
+    ]
+   }
+  },
+  {
+   "type": "data",
+   "name": "DEMO_DREQ_AddressNames",
+   "short": "Demo: F0101 names for the search types",
+   "table": "F0101",
+   "max_rows": 200,
+   "in": {
+    "${From}": "Q_From_Name"
+   },
+   "where": [
+    [
+     "F0101.AT1",
+     "LIST",
+     {
+      "array": "Types",
+      "column": "AT1"
+     }
+    ],
+    [
+     "F0101.ALPH",
+     "GREATER_EQUAL",
+     [
+      "${From}"
+     ]
+    ]
+   ],
+   "return": [
+    "F0101.AN8",
+    "F0101.ALPH",
+    "F0101.AT1"
+   ]
+  },
+  {
+   "type": "data",
+   "name": "DEMO_DREQ_AddressTypeCounts",
+   "short": "Demo: F0101 count per search type",
+   "table": "F0101",
+   "service": "AGGREGATION",
+   "max_rows": 100,
+   "where": [
+    [
+     "F0101.AT1",
+     "LIST",
+     {
+      "array": "Types",
+      "column": "AT1"
+     }
+    ]
+   ],
+   "aggregation": {
+    "agg": [
+     [
+      "F0101.AN8",
+      "COUNT"
+     ]
+    ],
+    "group": [
+     [
+      "F0101.AT1",
+      false
+     ]
+    ],
+    "order": [
+     {
+      "column": "F0101.AN8",
+      "aggregation": "COUNT",
+      "direction": "DESC"
+     }
+    ]
+   }
+  },
+  {
+   "type": "groovy",
+   "name": "DEMO_GRVY_ShapeAddressNames",
+   "short": "Demo: shape the names",
+   "script": "import com.oracle.e1.common.OrchestrationAttributes;\nimport groovy.json.JsonBuilder;\nimport groovy.json.JsonSlurper;\n\n// Turns the raw data request output into the response rows; at most 100 rows.\nHashMap<String, Object> main(OrchestrationAttributes orchAttr, HashMap inputMap)\n{\n    HashMap<String, Object> returnMap = new HashMap<String, Object>();\n    String error = \"\";\n    if (inputMap.get(\"Validation_Error\") != null) {\n        error = inputMap.get(\"Validation_Error\").toString();\n    }\n    List<Map<String, String>> rows = new ArrayList<Map<String, String>>();\n    int total = 0;\n    if (error.length() == 0 && inputMap.get(\"Raw\") != null) {\n        Object raw = new JsonSlurper().parseText(inputMap.get(\"Raw\").toString());\n        List<Object> stack = new ArrayList<Object>();\n        stack.add(raw);\n        while (stack.size() > 0) {\n            Object node = stack.remove(stack.size() - 1);\n            if (node instanceof Map) {\n                Map m = (Map) node;\n                if (m.get(\"rowset\") instanceof List) {\n                    for (Object r : (List) m.get(\"rowset\")) {\n                        total = total + 1;\n                        if (rows.size() < 100) {\n                            Map row = (Map) r;\n                            rows.add([\"Address_Number\": String.valueOf(row.get(\"F0101_AN8\")),\n                                      \"Name\": String.valueOf(row.get(\"F0101_ALPH\")),\n                                      \"Search_Type\": String.valueOf(row.get(\"F0101_AT1\"))]);\n                        }\n                    }\n                } else {\n                    stack.addAll(m.values());\n                }\n            } else if (node instanceof List) {\n                stack.addAll((List) node);\n            }\n        }\n    }\n    returnMap.put(\"ErrorMessage\", error);\n    returnMap.put(\"Rows_Returned\", String.valueOf(rows.size()));\n    String truncated = \"N\";\n    if (total > rows.size()) {\n        truncated = \"Y\";\n    }\n    returnMap.put(\"Truncated\", truncated);\n    returnMap.put(\"Rows\", new JsonBuilder(rows).toString());\n    return returnMap;\n}\n",
+   "in": {
+    "Raw": "DEMO_DREQ_AddressNames.output",
+    "Counts": "DEMO_DREQ_AddressTypeCounts.output",
+    "Validation_Error": "Validation_Error"
+   },
+   "out": [
+    "ErrorMessage",
+    "Rows_Returned",
+    "Truncated"
+   ],
+   "array": {
+    "name": "Rows",
+    "columns": [
+     "Address_Number",
+     "Name",
+     "Search_Type"
+    ]
+   },
+   "map": true
+  }
+ ],
+ "tests": [
+  {
+   "name": "customers from A",
+   "in": {
+    "Search_Type": "C",
+    "From_Name": "A"
+   },
+   "expect": {
+    "ErrorMessage": "",
+    "Rows_Returned": "~[0-9]+",
+    "Rows": {
+     "min_count": 1
+    }
+   }
+  },
+  {
+   "name": "no search type",
+   "in": {
+    "Search_Type": ""
+   },
+   "expect": {
+    "ErrorMessage": "~.+",
+    "Rows": {
+     "count": 0
+    }
+   }
+  }
+ ]
+}

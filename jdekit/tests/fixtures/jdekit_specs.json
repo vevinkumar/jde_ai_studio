@@ -1,0 +1,61 @@
+{
+ "tables": {
+  "F0006": {"name": "F0006", "prefix": "MC", "primary_index": 1,
+            "columns": [{"alias": "MCU", "seq": 0, "type": "String", "length": 12},
+                        {"alias": "STYL", "seq": 1, "type": "String", "length": 2},
+                        {"alias": "DL01", "seq": 2, "type": "String", "length": 30},
+                        {"alias": "CO", "seq": 3, "type": "String", "length": 5},
+                        {"alias": "AN8", "seq": 4, "type": "Math Numeric", "length": 8}],
+            "indexes": {"1": ["MCU"], "2": ["CO", "MCU"]}},
+  "F0010": {"name": "F0010", "prefix": "CC", "primary_index": 1,
+            "columns": [{"alias": "CO", "seq": 0, "type": "String", "length": 5},
+                        {"alias": "NAME", "seq": 1, "type": "String", "length": 30}],
+            "indexes": {"1": ["CO"]}}
+ },
+ "views": {
+  "V0006A": {"name": "V0006A", "tables": [{"table": "F0006", "instance": 0}], "primary_table": "F0006",
+             "primary_keys": ["MCU"],
+             "columns": [{"table": "F0006", "instance": 0, "alias": "MCU", "type": "String", "length": 12},
+                         {"table": "F0006", "instance": 0, "alias": "STYL", "type": "String", "length": 2},
+                         {"table": "F0006", "instance": 0, "alias": "DL01", "type": "String", "length": 30},
+                         {"table": "F0006", "instance": 0, "alias": "CO", "type": "String", "length": 5},
+                         {"table": "F0006", "instance": 0, "alias": "AN8", "type": "MathNumeric", "length": 8}]}
+ },
+ "ds": {
+  "D0000204": {"name": "D0000204", "description": "Validate User Defined Code",
+               "members": [{"name": "szSystemCode", "alias": "SY", "item_id": 1, "type": "String", "length": 4},
+                           {"name": "szRecordTypeCode", "alias": "RT", "item_id": 2, "type": "String", "length": 2},
+                           {"name": "szUserDefinedCode", "alias": "KY", "item_id": 3, "type": "String", "length": 10},
+                           {"name": "cErrorFlag", "alias": "EV01", "item_id": 4, "type": "Character", "length": 1}]},
+  "D9800100": {"name": "D9800100", "description": "Get Audit Information",
+               "members": [{"name": "szUserName", "alias": "USER", "item_id": 1, "type": "String", "length": 10},
+                           {"name": "szWorkstation_UserId", "alias": "JOBN", "item_id": 2, "type": "String", "length": 10},
+                           {"name": "jdDate", "alias": "DTE", "item_id": 3, "type": "Date"},
+                           {"name": "mnTime", "alias": "TME0", "item_id": 4, "type": "MathNumeric"}]},
+  "T55DEMO9": {"name": "T55DEMO9", "type": "PO",
+               "members": [{"name": "szCompany_CO", "alias": "CO", "item_id": 1, "type": "String", "length": 5},
+                           {"name": "cMode_EV01", "alias": "EV01", "item_id": 2}]}
+ },
+ "dd": {
+  "MCU": {"alias": "MCU", "type": "String", "length": 12, "c_name": "CostCenter", "description": "Business Unit"},
+  "CO": {"alias": "CO", "type": "String", "length": 5, "c_name": "Company", "description": "Company"},
+  "DL01": {"alias": "DL01", "type": "String", "length": 30, "c_name": "Description001", "description": "Description"},
+  "STYL": {"alias": "STYL", "type": "String", "length": 2, "c_name": "CostCenterType", "description": "Business Unit Type"},
+  "AN8": {"alias": "AN8", "type": "Math Numeric", "length": 8, "c_name": "AddressNumber", "description": "Address Number"},
+  "NAME": {"alias": "NAME", "type": "String", "length": 30, "c_name": "Name", "description": "Name"},
+  "EV01": {"alias": "EV01", "type": "Character", "length": 1, "c_name": "EverestEventPoint01", "description": "Event Point 01"},
+  "MATH01": {"alias": "MATH01", "data_type": "Math Numeric", "size": 15, "decimals": 2, "c_name": "MathNumeric01", "description": "Math Numeric 01"},
+  "AMT": {"alias": "AMT", "type": "Math Numeric", "length": 15, "decimals": 2, "c_name": "Amount", "description": "Amount"},
+  "USER": {"alias": "USER", "type": "String", "length": 10, "c_name": "UserId", "description": "User ID"},
+  "PID": {"alias": "PID", "type": "String", "length": 10, "c_name": "ProgramId", "description": "Program ID"},
+  "JOBN": {"alias": "JOBN", "type": "String", "length": 10, "c_name": "WorkStationId", "description": "Work Station ID"},
+  "UPMJ": {"alias": "UPMJ", "type": "Date", "length": 6, "c_name": "DateUpdated", "description": "Date Updated"},
+  "UPMT": {"alias": "UPMT", "type": "Math Numeric", "length": 6, "c_name": "TimeLastUpdated", "description": "Time Last Updated"},
+  "DTE": {"alias": "DTE", "type": "Date", "length": 6, "c_name": "Date", "description": "Date"},
+  "TME0": {"alias": "TME0", "type": "Math Numeric", "length": 6, "c_name": "Time", "description": "Time"},
+  "SY": {"alias": "SY", "type": "String", "length": 4, "c_name": "SystemCode", "description": "Product Code"},
+  "RT": {"alias": "RT", "type": "String", "length": 2, "c_name": "RecordTypeCode", "description": "User Defined Codes"},
+  "KY": {"alias": "KY", "type": "String", "length": 10, "c_name": "UserDefinedCode", "description": "User Defined Code"},
+  "DOCO": {"alias": "DOCO", "type": "Math Numeric", "length": 8, "c_name": "DocumentOrderInvoiceE", "description": "Document Number"}
+ }
+}

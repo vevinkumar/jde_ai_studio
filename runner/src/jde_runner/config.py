@@ -10,6 +10,10 @@ SUPPORTED_RELEASE = "9.2.26"
 BACKENDS = ("jdb", "fake")
 MODES = ("read", "build")
 ALWAYS_REFUSED = frozenset({"checkin", "promote", "delete", "status_change", "transfer", "load_project_from_par"})
+# Extended features a policy can switch on (off unless listed in "extended_features"; see PROVENANCE.md):
+#   app_run   headless application runs through the client's local web launch (localweb.dll)
+#   busbuild  NER/TER C generation (CompilER.dll) and BusBuild's command-file link
+EXTENDED_FEATURES = ("app_run", "busbuild")
 
 
 class ConfigError(Exception):
@@ -51,6 +55,11 @@ class Profile:
     job_timeout_seconds: float
     max_rows: int
     source: Path
+    sections: dict = None          # other top-level sections (e.g. "ais", "omw", "ube"), read by feature modules
+
+    def section(self, name: str) -> dict:
+        value = (self.sections or {}).get(name) or {}
+        return value if isinstance(value, dict) else {}
 
     def summary(self) -> dict:
         return {"name": self.name, "tools_release": self.tools_release, "backend": self.backend,
@@ -92,6 +101,8 @@ def load_profile(path: str | Path) -> Profile:
         job_timeout_seconds=_number(runner, "job_timeout_seconds", 900, 5, 7200, what),
         max_rows=int(_number(runner, "max_rows", 5000, 1, 100000, what)),
         source=path,
+        sections={k: v for k, v in d.items()
+                  if k not in ("name", "tools_release", "backend", "client", "fake_fixture", "runner")},
     )
 
 
@@ -111,6 +122,10 @@ class Policy:
     custom_system_codes: tuple[str, ...]
     refused_actions: frozenset[str]
     source: Path
+    extended: tuple[str, ...] = ()
+
+    def allows_feature(self, name: str) -> bool:
+        return not name or name in self.extended
 
     def datasource_allowed(self, datasource: str | None) -> bool:
         if not datasource:
@@ -130,7 +145,8 @@ class Policy:
                 "write_environments": list(self.write_environments),
                 "project_patterns": list(self.project_patterns),
                 "custom_system_codes": list(self.custom_system_codes),
-                "refused_actions": sorted(self.refused_actions)}
+                "refused_actions": sorted(self.refused_actions),
+                "extended_features": list(self.extended)}
 
 
 def load_policy(path: str | Path) -> Policy:
@@ -144,6 +160,10 @@ def load_policy(path: str | Path) -> Policy:
     for c in codes:
         if not (c.isdigit() and 55 <= int(c) <= 59):
             raise ConfigError(f"{what}: custom system code {c!r} is outside 55-59")
+    extended = tuple(dict.fromkeys(_str_list(d, "extended_features", what)))
+    for u in extended:
+        if u not in EXTENDED_FEATURES:
+            raise ConfigError(f"{what}: extended_features: unknown {u!r} (known: {', '.join(EXTENDED_FEATURES)})")
     return Policy(
         mode=mode,
         allowed_datasources=_str_list(d, "allowed_datasources", what),
@@ -152,4 +172,5 @@ def load_policy(path: str | Path) -> Policy:
         custom_system_codes=codes,
         refused_actions=ALWAYS_REFUSED | set(_str_list(d, "refused_actions", what)),
         source=path,
+        extended=extended,
     )

@@ -1,0 +1,16 @@
+{
+ "jasHost": "jas.example.test",
+ "jasPort": "8080",
+ "jasProtocol": "https",
+ "defaultJasServer": "https://jas.example.test:8080",
+ "defaultEnvironment": "JDV920",
+ "defaultRole": "*ALL",
+ "aisVersion": "EnterpriseOne 9.2.26.1",
+ "capabilityList": [
+  {
+   "name": "orchestrator",
+   "sinceVersion": "v2"
+  }
+ ],
+ "requiredCapabilityMissing": false
+}
